@@ -182,7 +182,14 @@ class ScreenRecorderEngine(
     }
 
     fun start(): Result<Uri> = runCatching {
-        val dims = DisplayInfoHelper.resolveResolution(context, config.resolutionMode)
+        val effectiveMode = if (config.recordNativeThenScale &&
+            DisplayInfoHelper.targetShortSide(config.resolutionMode) != null
+        ) {
+            com.ahoura.literec.config.ResolutionMode.OVERRIDE
+        } else {
+            config.resolutionMode
+        }
+        val dims = DisplayInfoHelper.resolveResolution(context, effectiveMode)
         val encoderInfo = HardwareEncoderSelector.findBestEncoder(config.codec)
             ?: error("No compatible encoder found for ${config.codec.displayLabel}")
         activeEncoderName = encoderInfo.name
@@ -263,7 +270,7 @@ class ScreenRecorderEngine(
         firstPtsUs = -1L
 
         drainThread = thread(name = "LiteRec-Drain", isDaemon = true) {
-            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
             drainVideoLoop()
         }
         h.postDelayed(statsRunnable, 1000L)

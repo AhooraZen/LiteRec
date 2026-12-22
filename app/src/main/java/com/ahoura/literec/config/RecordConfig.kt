@@ -94,5 +94,6 @@ data class RecordConfig(
     val postProcessScale: Float = 1.0f,
     val postProcessFps: Int = 0,
     val postProcessAudioMode: CompressorAudioMode = CompressorAudioMode.KEEP,
-    val postProcessDeleteOriginal: Boolean = false
+    val postProcessDeleteOriginal: Boolean = false,
+    val recordNativeThenScale: Boolean = false
 )

@@ -106,6 +106,10 @@ class SettingsRepository(context: Context) {
         }
     }
 
+    fun setRecordNativeThenScale(enabled: Boolean) {
+        update { it.copy(recordNativeThenScale = enabled) }
+    }
+
     private fun saveCustomSnapshot(c: RecordConfig) {
         prefs.edit()
             .putString(KEY_CUSTOM_RES_MODE, c.resolutionMode.name)
@@ -183,7 +187,8 @@ class SettingsRepository(context: Context) {
             postProcessFps = prefs.getInt(KEY_PP_FPS, defaults.postProcessFps)
                 .coerceIn(0, 60),
             postProcessAudioMode = prefs.getEnum(KEY_PP_AUDIO_MODE, defaults.postProcessAudioMode),
-            postProcessDeleteOriginal = prefs.getBoolean(KEY_PP_DELETE_ORIG, defaults.postProcessDeleteOriginal)
+            postProcessDeleteOriginal = prefs.getBoolean(KEY_PP_DELETE_ORIG, defaults.postProcessDeleteOriginal),
+            recordNativeThenScale = prefs.getBoolean(KEY_RECORD_NATIVE_THEN_SCALE, defaults.recordNativeThenScale)
         )
     }
 
@@ -224,6 +229,7 @@ class SettingsRepository(context: Context) {
             putInt(KEY_PP_FPS, c.postProcessFps)
             putString(KEY_PP_AUDIO_MODE, c.postProcessAudioMode.name)
             putBoolean(KEY_PP_DELETE_ORIG, c.postProcessDeleteOriginal)
+            putBoolean(KEY_RECORD_NATIVE_THEN_SCALE, c.recordNativeThenScale)
             commit()
         }
     }
@@ -270,6 +276,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_PP_FPS = "post_process_fps"
         private const val KEY_PP_AUDIO_MODE = "post_process_audio_mode"
         private const val KEY_PP_DELETE_ORIG = "post_process_delete_original"
+        private const val KEY_RECORD_NATIVE_THEN_SCALE = "record_native_then_scale"
         private const val KEY_CUSTOM_RES_MODE = "custom_res_mode"
         private const val KEY_CUSTOM_FPS = "custom_fps"
         private const val KEY_CUSTOM_BITRATE_MODE = "custom_bitrate_mode"

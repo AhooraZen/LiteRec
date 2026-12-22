@@ -200,23 +200,20 @@ class VideoCompressorEngine {
             // Smart BPP floor for target-size / auto post-process: if target bitrate would
             // starve motion into blocky macroblocks, downscale first and clamp as a last resort.
             if (options.customBitrateBps == null) {
-                val minBpp = if (options.codec == VideoCodec.HEVC) 0.024 else 0.042
-                fun minSafeBps(w: Int, h: Int): Int =
-                    (w.toDouble() * h.toDouble() * outFps.toDouble() * minBpp).roundToInt()
-                val stepScales = listOf(0.85f, 0.72f, 0.60f)
-                var step = 0
-                while (targetVideoBps < minSafeBps(outW, outH) && step < stepScales.size) {
-                    val nextScale = scale * stepScales[step++]
-                    val candW = NativeCore.alignDimension((info.width * nextScale).roundToInt(), 16)
-                    val candH = NativeCore.alignDimension((info.height * nextScale).roundToInt(), 16)
-                    if (kotlin.math.min(candW, candH) < 384) break
-                    outW = candW
-                    outH = candH
-                }
-                val floor = minSafeBps(outW, outH)
-                if (targetVideoBps < floor) {
-                    targetVideoBps = floor
-                }
+                val plan = IntArray(3)
+                NativeCore.planSafeTranscode(
+                    srcWidth = info.width,
+                    srcHeight = info.height,
+                    scalePercent = (scale * 100f).roundToInt(),
+                    fps = outFps,
+                    codecId = options.codec.codecId,
+                    targetBps = targetVideoBps,
+                    minShortSide = 384,
+                    outParams = plan
+                )
+                outW = plan[0]
+                outH = plan[1]
+                targetVideoBps = plan[2]
             }
 
             val encoderInfo = HardwareEncoderSelector.findBestEncoder(options.codec)

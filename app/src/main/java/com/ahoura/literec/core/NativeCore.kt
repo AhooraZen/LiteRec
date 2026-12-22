@@ -137,6 +137,57 @@ object NativeCore {
         return rounded.coerceIn(block, Int.MAX_VALUE.toLong()).toInt()
     }
 
+    fun planSafeTranscode(
+        srcWidth: Int,
+        srcHeight: Int,
+        scalePercent: Int,
+        fps: Int,
+        codecId: Int,
+        targetBps: Int,
+        minShortSide: Int = 384,
+        outParams: IntArray,
+    ) {
+        if (outParams.size < 3) return
+        if (nativeLoaded) {
+            planSafeTranscodeNative(
+                srcWidth,
+                srcHeight,
+                scalePercent,
+                fps,
+                codecId,
+                targetBps,
+                minShortSide,
+                outParams,
+            )
+            return
+        }
+        val baseW = srcWidth.coerceAtLeast(1).toDouble()
+        val baseH = srcHeight.coerceAtLeast(1).toDouble()
+        val scale = scalePercent.coerceIn(25, 100).toDouble() / 100.0
+        var outW = alignDimension((baseW * scale).roundToInt(), 16)
+        var outH = alignDimension((baseH * scale).roundToInt(), 16)
+        val safeFps = fps.coerceAtLeast(1).toDouble()
+        val minBpp = if (codecId == 0) 0.024 else 0.042
+        fun minSafeBps(w: Int, h: Int): Int =
+            (w.toDouble() * h.toDouble() * safeFps * minBpp).roundToInt()
+        val minSide = minShortSide.coerceAtLeast(16)
+
+        for (step in doubleArrayOf(0.85, 0.72, 0.60)) {
+            if (targetBps >= minSafeBps(outW, outH)) break
+            val candW = alignDimension((baseW * scale * step).roundToInt(), 16)
+            val candH = alignDimension((baseH * scale * step).roundToInt(), 16)
+            if (minOf(candW, candH) < minSide) break
+            outW = candW
+            outH = candH
+        }
+
+        outParams[0] = outW
+        outParams[1] = outH
+        outParams[2] = targetBps
+            .coerceAtLeast(minSafeBps(outW, outH))
+            .coerceIn(MIN_COMPRESSOR_BITRATE_BPS, MAX_COMPRESSOR_BITRATE_BPS)
+    }
+
     private fun softClip(sample: Float): Float {
         if (!sample.isFinite()) return 0f
         val magnitude = abs(sample)
@@ -182,4 +233,15 @@ object NativeCore {
         value: Int,
         blockSize: Int,
     ): Int
+
+    private external fun planSafeTranscodeNative(
+        srcWidth: Int,
+        srcHeight: Int,
+        scalePercent: Int,
+        fps: Int,
+        codecId: Int,
+        targetBps: Int,
+        minShortSide: Int,
+        outParams: IntArray,
+    )
 }

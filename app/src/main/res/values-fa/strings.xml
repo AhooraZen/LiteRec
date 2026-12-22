@@ -314,5 +314,12 @@
     <string name="help_lang_s1">حالت سیستم به‌صورت خودکار از زبان گوشی پیروی می‌کند.</string>
     <string name="settings_gpu_boost">تقویت حداقل کلاک GPU حین ضبط</string>
     <string name="settings_gpu_boost_note">کف فرکانس Mali را حین ضبط روی 676 MHz نگه می‌دارد و با پاز/توقف ریست می‌کند (روت)</string>
+    <string name="settings_record_native_then_scale">ضبط با وضوح فعلی و کوچک‌سازی بعد از توقف</string>
+    <string name="settings_record_native_then_scale_note">بدون افت فریم ناشی از تغییر مقیاس زنده؛ پس از توقف به وضوح هدف تبدیل می‌شود</string>
+    <string name="help_native_scale_title">ضبط با وضوح فعلی و کوچک‌سازی بعد از توقف</string>
+    <string name="help_native_scale_summary">به‌جای کوچک‌سازی زنده و سنگین هنگام ضبط، ویدیو با وضوح فعلی صفحه ثبت می‌شود و پس از توقف به وضوح انتخابی تغییر اندازه می‌یابد.</string>
+    <string name="help_native_scale_s1">وقتی وضوح روی یکی از حالت‌های &#x2066;1080p&#x2069;، &#x2066;720p&#x2069;، &#x2066;540p&#x2069; یا &#x2066;480p&#x2069; باشد (حتی اگر پس‌پردازش خاموش باشد) خودکار اجرا می‌شود.</string>
+    <string name="help_native_scale_s2">ضبط با وضوح فعلی صفحه انجام می‌شود تا در برنامه‌ها و بازی‌های سنگین، فریم‌ریت روان‌تر بماند.</string>
+    <string name="help_native_scale_s3">پس از توقف، فشرده‌ساز سخت‌افزاری ویدیو را کوچک می‌کند و از تنظیم حذف فایل اصلی در بخش پس‌پردازش پیروی می‌کند.</string>
     <string name="help_lang_s2">اعداد، رزولوشن و بیت‌ریت‌ها همیشه تمیز و چپ‌به‌راست نمایش داده می‌شوند.</string>
 </resources>

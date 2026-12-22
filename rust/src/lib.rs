@@ -1,4 +1,4 @@
-use jni::objects::{JClass, JShortArray};
+use jni::objects::{JClass, JIntArray, JShortArray};
 use jni::sys::{jfloat, jint, jlong};
 use jni::JNIEnv;
 
@@ -145,6 +145,49 @@ pub fn align_dimension(value: i32, block_size: i32) -> i32 {
     rounded.clamp(block, i64::from(i32::MAX)) as i32
 }
 
+/// Plans macroblock-aligned output dimensions and a safe bitrate floor.
+/// Returns `[out_w, out_h, safe_bps]`, auto-downscaling when `target_bps` falls below the BPP floor.
+pub fn plan_safe_transcode(
+    src_w: i32,
+    src_h: i32,
+    scale_percent: i32,
+    fps: i32,
+    codec_id: i32,
+    target_bps: i32,
+    min_short_side: i32,
+) -> [i32; 3] {
+    let base_w = f64::from(src_w.max(1));
+    let base_h = f64::from(src_h.max(1));
+    let scale = f64::from(scale_percent.clamp(25, 100)) / 100.0;
+    let mut out_w = align_dimension((base_w * scale).round() as i32, 16);
+    let mut out_h = align_dimension((base_h * scale).round() as i32, 16);
+
+    let safe_fps = f64::from(fps.max(1));
+    let min_bpp = if codec_id == 0 { 0.024 } else { 0.042 };
+    let min_safe_bps = |w: i32, h: i32| -> i32 {
+        (f64::from(w) * f64::from(h) * safe_fps * min_bpp).round() as i32
+    };
+    let min_side = min_short_side.max(16);
+
+    for step in [0.85_f64, 0.72, 0.60] {
+        if target_bps >= min_safe_bps(out_w, out_h) {
+            break;
+        }
+        let cand_w = align_dimension((base_w * scale * step).round() as i32, 16);
+        let cand_h = align_dimension((base_h * scale * step).round() as i32, 16);
+        if cand_w.min(cand_h) < min_side {
+            break;
+        }
+        out_w = cand_w;
+        out_h = cand_h;
+    }
+
+    let safe_bps = target_bps
+        .max(min_safe_bps(out_w, out_h))
+        .clamp(MIN_COMPRESSOR_BITRATE_BPS, MAX_COMPRESSOR_BITRATE_BPS);
+    [out_w, out_h, safe_bps]
+}
+
 #[no_mangle]
 pub extern "system" fn Java_com_ahoura_literec_core_NativeCore_mixPcm16Native(
     env: JNIEnv,
@@ -253,6 +296,40 @@ pub extern "system" fn Java_com_ahoura_literec_core_NativeCore_alignDimensionNat
     block_size: jint,
 ) -> jint {
     align_dimension(value, block_size)
+}
+
+#[no_mangle]
+#[allow(clippy::too_many_arguments)] // Fixed by JNI method signature for planSafeTranscodeNative.
+pub extern "system" fn Java_com_ahoura_literec_core_NativeCore_planSafeTranscodeNative(
+    env: JNIEnv,
+    _class: JClass,
+    src_w: jint,
+    src_h: jint,
+    scale_percent: jint,
+    fps: jint,
+    codec_id: jint,
+    target_bps: jint,
+    min_short_side: jint,
+    out_params: JIntArray,
+) {
+    let Ok(len) = env.get_array_length(&out_params) else {
+        return;
+    };
+    if len < 3 {
+        return;
+    }
+    let plan = plan_safe_transcode(
+        src_w,
+        src_h,
+        scale_percent,
+        fps,
+        codec_id,
+        target_bps,
+        min_short_side,
+    );
+    if env.set_int_array_region(&out_params, 0, &plan).is_err() {
+        // Pending JNI exception (if any) stays on env for caller.
+    }
 }
 
 #[cfg(test)]
@@ -379,5 +456,40 @@ mod tests {
         assert_eq!(align_dimension(1920, 16), 1920);
         assert_eq!(align_dimension(1080, 0), 1080);
         assert_eq!(align_dimension(-5, 0), 1);
+    }
+
+    #[test]
+    fn plan_safe_transcode_passthrough() {
+        let plan = plan_safe_transcode(1080, 1920, 100, 30, 0, 5_000_000, 384);
+        assert_eq!(plan, [1088, 1920, 5_000_000]);
+    }
+
+    #[test]
+    fn plan_safe_transcode_auto_downscales_and_clamps_floor() {
+        let [w, h, bps] = plan_safe_transcode(1080, 1920, 100, 30, 0, 300_000, 384);
+        assert_eq!(w % 16, 0);
+        assert_eq!(h % 16, 0);
+        assert!(w < 1088 && h < 1920);
+        let expected_floor = (f64::from(w) * f64::from(h) * 30.0 * 0.024).round() as i32;
+        assert_eq!(bps, expected_floor);
+        assert!(bps > 300_000);
+    }
+
+    #[test]
+    fn plan_safe_transcode_respects_min_short_side() {
+        let [w, h, bps] = plan_safe_transcode(720, 1280, 100, 60, 1, 100_000, 540);
+        assert_eq!(w % 16, 0);
+        assert_eq!(h % 16, 0);
+        assert!(w.min(h) >= 540);
+        let expected_floor = (f64::from(w) * f64::from(h) * 60.0 * 0.042).round() as i32;
+        assert_eq!(bps, expected_floor);
+    }
+
+    #[test]
+    fn plan_safe_transcode_aligns_and_clamps_scale() {
+        let [w, h, bps] = plan_safe_transcode(1079, 2399, 10, 30, 0, 50_000_000, 100);
+        assert_eq!(w, align_dimension((1079.0_f64 * 0.25).round() as i32, 16));
+        assert_eq!(h, align_dimension((2399.0_f64 * 0.25).round() as i32, 16));
+        assert_eq!(bps, MAX_COMPRESSOR_BITRATE_BPS);
     }
 }

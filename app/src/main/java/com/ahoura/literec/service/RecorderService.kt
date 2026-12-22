@@ -20,12 +20,14 @@ import com.ahoura.literec.R
 import com.ahoura.literec.compressor.CompressorOptions
 import com.ahoura.literec.compressor.VideoCompressorEngine
 import com.ahoura.literec.config.AudioSource
+import com.ahoura.literec.config.CompressorAudioMode
 import com.ahoura.literec.config.PostProcessMode
 import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.config.RootMode
 import com.ahoura.literec.config.SettingsRepository
 import com.ahoura.literec.encoder.ScreenRecorderEngine
 import com.ahoura.literec.overlay.FloatingPillController
+import com.ahoura.literec.util.DisplayInfoHelper
 import com.ahoura.literec.util.RecordingsRepository
 import com.ahoura.literec.util.RootHelper
 import kotlinx.coroutines.CoroutineScope
@@ -323,21 +325,32 @@ class RecorderService : Service() {
                 RootHelper.setGpuMinClock(false)
                 gpuBoostEnabledByUs = false
             }
-            val askUri = if (saved != null && cfg.postProcessMode == PostProcessMode.ASK) saved else null
+            val targetShort = DisplayInfoHelper.targetShortSide(cfg.resolutionMode)
+            val shouldScaleAfterStop = saved != null && cfg.recordNativeThenScale && targetShort != null
+            val askUri = if (saved != null && !shouldScaleAfterStop && cfg.postProcessMode == PostProcessMode.ASK) saved else null
             _state.value = RecorderState(
                 status = RecorderStatus.IDLE,
                 lastSavedUri = saved,
                 pendingPostProcessUri = askUri
             )
-            if (saved != null && cfg.postProcessMode == PostProcessMode.AUTO) {
-                startPostProcess(saved, cfg, fromForeground = true)
-            } else {
-                stopForegroundAndSelf()
+            when {
+                saved != null && cfg.recordNativeThenScale && targetShort != null -> {
+                    startPostProcess(saved, cfg, fromForeground = true, scaleToShortSide = targetShort)
+                }
+                saved != null && cfg.postProcessMode == PostProcessMode.AUTO -> {
+                    startPostProcess(saved, cfg, fromForeground = true)
+                }
+                else -> stopForegroundAndSelf()
             }
         }
     }
 
-    private fun startPostProcess(sourceUri: Uri, cfg: RecordConfig, fromForeground: Boolean) {
+    private fun startPostProcess(
+        sourceUri: Uri,
+        cfg: RecordConfig,
+        fromForeground: Boolean,
+        scaleToShortSide: Int? = null
+    ) {
         postProcessJob?.cancel()
         if (!fromForeground) {
             val notif = buildPostProcessNotification(0f)
@@ -356,9 +369,20 @@ class RecorderService : Service() {
         postProcessJob = serviceScope.launch(Dispatchers.IO) {
             val info = compEngine.probe(this@RecorderService, sourceUri)
             val origBytes = info?.sizeBytes ?: 0L
-            val targetMb = if (origBytes > 0L) {
-                ((origBytes * cfg.postProcessTargetPercent) / 100f) / (1024f * 1024f)
+            val targetScale = if (scaleToShortSide != null && info != null) {
+                val shortSide = minOf(info.width, info.height).coerceAtLeast(1)
+                (scaleToShortSide.toFloat() / shortSide.toFloat()).coerceIn(0.25f, 1.0f)
             } else null
+
+            if (scaleToShortSide != null && targetScale != null && targetScale >= 0.99f &&
+                cfg.postProcessMode == PostProcessMode.OFF
+            ) {
+                postProcessEngine = null
+                if (_state.value.status == RecorderStatus.IDLE) {
+                    stopForegroundAndSelf()
+                }
+                return@launch
+            }
 
             _postProcessState.value = PostProcessState(
                 status = PostProcessStatus.RUNNING,
@@ -367,15 +391,44 @@ class RecorderService : Service() {
                 originalBytes = origBytes
             )
 
+            val options = if (scaleToShortSide != null && targetScale != null && targetScale < 0.99f) {
+                if (cfg.postProcessMode == PostProcessMode.OFF) {
+                    CompressorOptions(
+                        codec = cfg.codec,
+                        resolutionScale = targetScale,
+                        targetFps = 0,
+                        targetSizeMb = null,
+                        iFrameIntervalSec = 10,
+                        audioMode = CompressorAudioMode.KEEP
+                    )
+                } else {
+                    val targetMb = if (origBytes > 0L) {
+                        ((origBytes * cfg.postProcessTargetPercent) / 100f) / (1024f * 1024f)
+                    } else null
+                    CompressorOptions(
+                        codec = cfg.postProcessCodec,
+                        resolutionScale = minOf(cfg.postProcessScale, targetScale),
+                        targetFps = cfg.postProcessFps,
+                        targetSizeMb = targetMb?.coerceAtLeast(0.4f),
+                        iFrameIntervalSec = 10,
+                        audioMode = cfg.postProcessAudioMode
+                    )
+                }
+            } else {
+                val targetMb = if (origBytes > 0L) {
+                    ((origBytes * cfg.postProcessTargetPercent) / 100f) / (1024f * 1024f)
+                } else null
+                CompressorOptions(
+                    codec = cfg.postProcessCodec,
+                    resolutionScale = cfg.postProcessScale,
+                    targetFps = cfg.postProcessFps,
+                    targetSizeMb = targetMb?.coerceAtLeast(0.4f),
+                    iFrameIntervalSec = 10,
+                    audioMode = cfg.postProcessAudioMode
+                )
+            }
+
             var lastPctNotify = -1
-            val options = CompressorOptions(
-                codec = cfg.postProcessCodec,
-                resolutionScale = cfg.postProcessScale,
-                targetFps = cfg.postProcessFps,
-                targetSizeMb = targetMb?.coerceAtLeast(0.4f),
-                iFrameIntervalSec = 10,
-                audioMode = cfg.postProcessAudioMode
-            )
 
             val res = compEngine.compress(this@RecorderService, sourceUri, options) { progress ->
                 _postProcessState.value = _postProcessState.value.copy(progress = progress)

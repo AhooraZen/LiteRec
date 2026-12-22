@@ -54,15 +54,20 @@ object DisplayInfoHelper {
         return DisplayMetricsInfo(w, h, override.densityDpi)
     }
 
+    fun targetShortSide(mode: ResolutionMode): Int? = when (mode) {
+        ResolutionMode.P1080 -> 1080
+        ResolutionMode.P720 -> 720
+        ResolutionMode.P540 -> 540
+        ResolutionMode.P480 -> 480
+        ResolutionMode.OVERRIDE, ResolutionMode.PHYSICAL -> null
+    }
+
     fun resolveResolution(context: Context, mode: ResolutionMode): DisplayMetricsInfo {
         val override = getOverrideDisplay(context)
         val raw = when (mode) {
             ResolutionMode.OVERRIDE -> override
             ResolutionMode.PHYSICAL -> getPhysicalDisplay(context)
-            ResolutionMode.P1080 -> scaleToShortSide(override, 1080)
-            ResolutionMode.P720 -> scaleToShortSide(override, 720)
-            ResolutionMode.P540 -> scaleToShortSide(override, 540)
-            ResolutionMode.P480 -> scaleToShortSide(override, 480)
+            else -> targetShortSide(mode)?.let { scaleToShortSide(override, it) } ?: override
         }
         return raw.copy(
             width = NativeCore.alignDimension(raw.width, 16),

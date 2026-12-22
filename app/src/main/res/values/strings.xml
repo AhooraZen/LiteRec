@@ -314,5 +314,12 @@
     <string name="help_lang_s1">System follows your phone language automatically.</string>
     <string name="settings_gpu_boost">Boost GPU min-clock while recording</string>
     <string name="settings_gpu_boost_note">Locks Mali floor to 676 MHz during record and resets on pause/stop (Root)</string>
+    <string name="settings_record_native_then_scale">Record native, downscale on save</string>
+    <string name="settings_record_native_then_scale_note">Captures at display resolution with zero live scaling lag, then scales to your target after stop</string>
+    <string name="help_native_scale_title">Record native, downscale on save</string>
+    <string name="help_native_scale_summary">Avoids live SurfaceFlinger/GPU downscaling lag while recording, then resizes the video to your target resolution after you stop.</string>
+    <string name="help_native_scale_s1">Applies automatically when Resolution is set to 1080p, 720p, 540p, or 480p (even if post-processing is Off).</string>
+    <string name="help_native_scale_s2">Records at your active display resolution (Current) for smoother frame pacing during heavy apps or games.</string>
+    <string name="help_native_scale_s3">After stopping, the hardware compressor scales the clip down and obeys your delete-original post-processing preference.</string>
     <string name="help_lang_s2">Numbers, bitrates, and resolutions always stay cleanly left-to-right.</string>
 </resources>
