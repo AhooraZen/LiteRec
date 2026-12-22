@@ -154,6 +154,7 @@ class ScreenRecorderEngine(
 
     private var videoTrackIndex = -1
     private var silentAudioTrackIndex = -1
+    private var silentAudioFrameCount = 0L
     private val silentAudioBuf: ByteBuffer = ByteBuffer.allocateDirect(SILENT_AAC_FRAME.size).apply {
         put(SILENT_AAC_FRAME)
         flip()
@@ -216,7 +217,8 @@ class ScreenRecorderEngine(
                 setByteBuffer("csd-0", ByteBuffer.wrap(SILENT_AAC_CSD))
             }
             silentAudioTrackIndex = coordinator.addTrack(silentFmt, isVideo = false)
-            writeSilentAudioSample(0L)
+            silentAudioFrameCount = 0L
+            fillSilentAudioUpTo(0L)
         }
 
         // Android 15 requires registering a callback before createVirtualDisplay.
@@ -335,7 +337,7 @@ class ScreenRecorderEngine(
         // Stop audio first so it sends EOS cleanly.
         if (silentAudioTrackIndex >= 0) {
             val finalUs = ((System.nanoTime() - startNs) / 1000L - currentPausedTotalUs()).coerceAtLeast(1_000L)
-            writeSilentAudioSample(finalUs)
+            fillSilentAudioUpTo(finalUs)
         }
         audioEngine?.stop()
         audioEngine = null
@@ -442,7 +444,7 @@ class ScreenRecorderEngine(
                     (currentPausedTotalUs() / 1000L)
                 val safeMs = elapsedMs.coerceAtLeast(0L)
                 if (silentAudioTrackIndex >= 0) {
-                    writeSilentAudioSample(safeMs * 1000L)
+                    fillSilentAudioUpTo(safeMs * 1000L)
                 }
                 val bytes = muxerCoordinator?.bytesWritten ?: 0L
                 onStatsUpdate(bytes, safeMs, activeEncoderName)
@@ -517,13 +519,20 @@ class ScreenRecorderEngine(
         return uri
     }
 
-    private fun writeSilentAudioSample(ptsUs: Long) {
+    private fun fillSilentAudioUpTo(targetUs: Long) {
         val trackIdx = silentAudioTrackIndex
         val coordinator = muxerCoordinator ?: return
         if (trackIdx < 0) return
-        silentAudioBuf.clear()
-        silentAudioInfo.set(0, SILENT_AAC_FRAME.size, ptsUs.coerceAtLeast(0L), 0)
-        coordinator.writeSampleData(trackIdx, silentAudioBuf, silentAudioInfo)
+        // Every raw AAC-LC 48 kHz frame decodes to exactly 1024 samples (21,333.33 us).
+        // Emit contiguous frames with exact sample-grid PTS so A/V sync clocks match real duration.
+        while (true) {
+            val ptsUs = (silentAudioFrameCount * 1_024_000_000L) / 48_000L
+            if (ptsUs > targetUs) break
+            silentAudioBuf.clear()
+            silentAudioInfo.set(0, SILENT_AAC_FRAME.size, ptsUs, 0)
+            coordinator.writeSampleData(trackIdx, silentAudioBuf, silentAudioInfo)
+            silentAudioFrameCount++
+        }
     }
 
     companion object {

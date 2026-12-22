@@ -17,8 +17,8 @@ android {
         applicationId = "com.ahoura.literec"
         minSdk = 29
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.1.5"
+        versionCode = 8
+        versionName = "1.1.6"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
