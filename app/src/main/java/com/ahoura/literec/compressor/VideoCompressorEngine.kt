@@ -164,8 +164,8 @@ class VideoCompressorEngine {
         runCatching {
             val info = probe(context, inputUri) ?: error("Unable to inspect source video")
             val scale = options.resolutionScale.coerceIn(0.25f, 1.0f)
-            val outW = NativeCore.alignDimension((info.width * scale).roundToInt(), 16)
-            val outH = NativeCore.alignDimension((info.height * scale).roundToInt(), 16)
+            var outW = NativeCore.alignDimension((info.width * scale).roundToInt(), 16)
+            var outH = NativeCore.alignDimension((info.height * scale).roundToInt(), 16)
             val outFps = (if (options.targetFps > 0) options.targetFps else info.fps).coerceIn(15, 60)
 
             val hasAudio = info.audioMime != null && options.audioMode != CompressorAudioMode.STRIP
@@ -173,7 +173,7 @@ class VideoCompressorEngine {
                 if (options.audioMode == CompressorAudioMode.KEEP) info.audioBitrateBps else options.audioBitrateBps
             } else 0
 
-            val targetVideoBps = when {
+            var targetVideoBps = when {
                 options.customBitrateBps != null && options.customBitrateBps > 0 ->
                     options.customBitrateBps
                 options.targetSizeMb != null && options.targetSizeMb > 0f && info.durationMs > 0L -> {
@@ -195,6 +195,28 @@ class VideoCompressorEngine {
                     codecId = options.codec.codecId,
                     qualityLevel = 1
                 )
+            }
+
+            // Smart BPP floor for target-size / auto post-process: if target bitrate would
+            // starve motion into blocky macroblocks, downscale first and clamp as a last resort.
+            if (options.customBitrateBps == null) {
+                val minBpp = if (options.codec == VideoCodec.HEVC) 0.024 else 0.042
+                fun minSafeBps(w: Int, h: Int): Int =
+                    (w.toDouble() * h.toDouble() * outFps.toDouble() * minBpp).roundToInt()
+                val stepScales = listOf(0.85f, 0.72f, 0.60f)
+                var step = 0
+                while (targetVideoBps < minSafeBps(outW, outH) && step < stepScales.size) {
+                    val nextScale = scale * stepScales[step++]
+                    val candW = NativeCore.alignDimension((info.width * nextScale).roundToInt(), 16)
+                    val candH = NativeCore.alignDimension((info.height * nextScale).roundToInt(), 16)
+                    if (kotlin.math.min(candW, candH) < 384) break
+                    outW = candW
+                    outH = candH
+                }
+                val floor = minSafeBps(outW, outH)
+                if (targetVideoBps < floor) {
+                    targetVideoBps = floor
+                }
             }
 
             val encoderInfo = HardwareEncoderSelector.findBestEncoder(options.codec)
@@ -244,7 +266,7 @@ class VideoCompressorEngine {
                 eglSurface.makeCurrent()
                 outputTex = GlOutputTexture()
                 encoder.start()
-                HardwareEncoderSelector.applyTargetBitrate(encoder, targetVideoBps)
+                HardwareEncoderSelector.applyTargetBitrate(encoder, targetVideoBps, BitrateMode.CBR)
 
                 val decMime = videoFormat.getString(MediaFormat.KEY_MIME) ?: "video/avc"
                 decoder = MediaCodec.createDecoderByType(decMime)

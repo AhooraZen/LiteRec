@@ -210,7 +210,7 @@
     <string name="help_bmode_title">Bitrate mode</string>
     <string name="help_bmode_summary">Controls how bits are spent between still screens and fast motion.</string>
     <string name="help_bmode_s1">CBR (recommended) enforces your exact target bitrate and bypasses Android 12+ VBR bitrate inflation.</string>
-    <string name="help_bmode_s2">VBR may be raised automatically by Android to ~1.6 Mbps; CQ holds constant sharpness.</string>
+    <string name="help_bmode_s2">CQ targets constant quality (tiny on still UI, sharp on motion); VBR may be raised by Android to ~1.6 Mbps.</string>
 
     <string name="help_bitrate_title">Video bitrate</string>
     <string name="help_bitrate_summary">Sets the target data rate. Higher means crisper fast motion and bigger files.</string>
@@ -235,7 +235,7 @@
 
     <string name="help_audio_title">Audio source</string>
     <string name="help_audio_summary">Select which audio tracks to record into the MP4.</string>
-    <string name="help_audio_s1">Internal records game and media sound (Android 10+).</string>
+    <string name="help_audio_s1">Internal records media/game sound; None adds a tiny silent track so Telegram keeps it as a video, not a GIF.</string>
     <string name="help_audio_s2">Both mixes internal audio and mic with Rust soft-clipping.</string>
 
     <string name="help_abps_title">Audio bitrate</string>

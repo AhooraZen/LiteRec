@@ -136,6 +136,13 @@ object HardwareEncoderSelector {
         // hardware OMX encoder supports CBR.
         if (!safeFallback) {
             format.setInteger(MediaFormat.KEY_BITRATE_MODE, desiredMode)
+            if (bitrateMode == BitrateMode.CQ) {
+                // Map target bitrate / pixels to an encoder quality score (0..100) so CQ
+                // acts like desktop constant-quality mode (tiny on still UI, sharp on motion).
+                val bpp = bitrateBps.toDouble() / (width.toLong() * height.toLong() * fps.coerceAtLeast(1)).coerceAtLeast(1L)
+                val quality = (35.0 + (bpp / 0.12) * 50.0).toInt().coerceIn(35, 88)
+                format.setInteger(MediaFormat.KEY_QUALITY, quality)
+            }
         }
 
         if (!safeFallback) {
@@ -185,7 +192,8 @@ object HardwareEncoderSelector {
         return format
     }
 
-    fun applyTargetBitrate(codec: MediaCodec, bitrateBps: Int) {
+    fun applyTargetBitrate(codec: MediaCodec, bitrateBps: Int, bitrateMode: BitrateMode) {
+        if (bitrateMode == BitrateMode.CQ) return
         runCatching {
             val params = Bundle().apply {
                 putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitrateBps)

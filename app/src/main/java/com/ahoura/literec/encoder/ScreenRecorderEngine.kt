@@ -5,6 +5,7 @@ import android.content.Context
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.MediaMuxer
 import android.media.projection.MediaProjection
@@ -152,6 +153,12 @@ class ScreenRecorderEngine(
     private var outputPfd: ParcelFileDescriptor? = null
 
     private var videoTrackIndex = -1
+    private var silentAudioTrackIndex = -1
+    private val silentAudioBuf: ByteBuffer = ByteBuffer.allocateDirect(SILENT_AAC_FRAME.size).apply {
+        put(SILENT_AAC_FRAME)
+        flip()
+    }
+    private val silentAudioInfo = MediaCodec.BufferInfo()
     private var activeEncoderName = ""
 
     private val running = AtomicBoolean(false)
@@ -192,12 +199,25 @@ class ScreenRecorderEngine(
         videoEncoder = codec
         inputSurface = codec.createInputSurface()
         codec.start()
-        HardwareEncoderSelector.applyTargetBitrate(codec, config.videoBitrateBps)
+        HardwareEncoderSelector.applyTargetBitrate(codec, config.videoBitrateBps, config.bitrateMode)
 
         val muxer = MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         val expectAudio = config.audioSource != AudioSource.NONE
-        val coordinator = MuxerCoordinator(muxer, expectedTracks = if (expectAudio) 2 else 1)
+        // Always include an audio track (real or zero-overhead 4-byte silent AAC-LC) so
+        // Telegram and social apps keep silent recordings as videos instead of converting to GIF.
+        val coordinator = MuxerCoordinator(muxer, expectedTracks = 2)
         muxerCoordinator = coordinator
+
+        if (!expectAudio) {
+            val silentFmt = MediaFormat.createAudioFormat(
+                MediaFormat.MIMETYPE_AUDIO_AAC, 48_000, 1
+            ).apply {
+                setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+                setByteBuffer("csd-0", ByteBuffer.wrap(SILENT_AAC_CSD))
+            }
+            silentAudioTrackIndex = coordinator.addTrack(silentFmt, isVideo = false)
+            writeSilentAudioSample(0L)
+        }
 
         // Android 15 requires registering a callback before createVirtualDisplay.
         mediaProjection.registerCallback(projectionCallback, h)
@@ -313,6 +333,10 @@ class ScreenRecorderEngine(
         handler?.removeCallbacks(statsRunnable)
 
         // Stop audio first so it sends EOS cleanly.
+        if (silentAudioTrackIndex >= 0) {
+            val finalUs = ((System.nanoTime() - startNs) / 1000L - currentPausedTotalUs()).coerceAtLeast(1_000L)
+            writeSilentAudioSample(finalUs)
+        }
         audioEngine?.stop()
         audioEngine = null
 
@@ -416,8 +440,12 @@ class ScreenRecorderEngine(
             if (!paused.get()) {
                 val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L) -
                     (currentPausedTotalUs() / 1000L)
+                val safeMs = elapsedMs.coerceAtLeast(0L)
+                if (silentAudioTrackIndex >= 0) {
+                    writeSilentAudioSample(safeMs * 1000L)
+                }
                 val bytes = muxerCoordinator?.bytesWritten ?: 0L
-                onStatsUpdate(bytes, elapsedMs.coerceAtLeast(0L), activeEncoderName)
+                onStatsUpdate(bytes, safeMs, activeEncoderName)
             }
             handler?.postDelayed(this, 1000L)
         }
@@ -487,5 +515,20 @@ class ScreenRecorderEngine(
             }
         }
         return uri
+    }
+
+    private fun writeSilentAudioSample(ptsUs: Long) {
+        val trackIdx = silentAudioTrackIndex
+        val coordinator = muxerCoordinator ?: return
+        if (trackIdx < 0) return
+        silentAudioBuf.clear()
+        silentAudioInfo.set(0, SILENT_AAC_FRAME.size, ptsUs.coerceAtLeast(0L), 0)
+        coordinator.writeSampleData(trackIdx, silentAudioBuf, silentAudioInfo)
+    }
+
+    companion object {
+        // Verified 48 kHz mono AAC-LC AudioSpecificConfig and 4-byte pure-silence raw frame.
+        private val SILENT_AAC_CSD = byteArrayOf(0x11, 0x88.toByte())
+        private val SILENT_AAC_FRAME = byteArrayOf(0x01, 0x18, 0x20, 0x07)
     }
 }

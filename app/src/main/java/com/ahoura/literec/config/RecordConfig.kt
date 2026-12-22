@@ -68,7 +68,7 @@ data class RecordConfig(
     val videoBitrateBps: Int = 2_500_000,
     val iFrameIntervalSec: Int = 10,
     val audioSource: AudioSource = AudioSource.NONE,
-    val audioBitrateBps: Int = 128_000,
+    val audioBitrateBps: Int = 64_000,
     val audioSampleRate: Int = 48_000,
     val audioStereo: Boolean = false,
     val internalGain: Float = 1.0f,

@@ -210,7 +210,7 @@
     <string name="help_bmode_title">حالت بیت‌ریت</string>
     <string name="help_bmode_summary">روش تقسیم حجم داده بین صفحه‌های ثابت و حرکت‌های سریع را مشخص می‌کند.</string>
     <string name="help_bmode_s1">حالت CBR (پیشنهادی) دقیقاً بیت‌ریت انتخابی تو را رعایت می‌کند و محدودیت اندروید ۱۲ به بالا روی VBR را دور می‌زند.</string>
-    <string name="help_bmode_s2">در حالت VBR اندروید ممکن است بیت‌ریت را اجباری تا ~1.6 Mbps بالا ببرد؛ CQ وضوح را ثابت نگه می‌دارد.</string>
+    <string name="help_bmode_s2">حالت CQ کیفیت ثابت می‌گیرد (صفحه ثابت سبک، حرکت سریع شارپ)؛ روی VBR اندروید ممکن است بیت‌ریت را تا ~1.6 Mbps بالا ببرد.</string>
 
     <string name="help_bitrate_title">بیت‌ریت ویدیو</string>
     <string name="help_bitrate_summary">سرعت مصرف داده در ثانیه. هرچه بالاتر باشد تصویر حرکتی شارپ‌تر و فایل بزرگ‌تر می‌شود.</string>
@@ -235,7 +235,7 @@
 
     <string name="help_audio_title">منبع صدا</string>
     <string name="help_audio_summary">تعیین می‌کند چه صدایی داخل فایل MP4 ضبط شود.</string>
-    <string name="help_audio_s1">صدای داخلی، صدای بازی و مدیا را تمیز ضبط می‌کند (اندروید ۱۰ به بالا).</string>
+    <string name="help_audio_s1">داخلی صدای بازی/مدیا را ضبط می‌کند؛ حالت بدون صدا یک ترک سکوت فوق‌سبک می‌گذارد تا تلگرام آن را گیف نکند.</string>
     <string name="help_audio_s2">هر دو، صداها را با هسته Rust و محدودکننده نرم (soft-clip) میکس می‌کند.</string>
 
     <string name="help_abps_title">بیت‌ریت صدا</string>
