@@ -58,7 +58,7 @@ object RootHelper {
     }
 
     suspend fun setGpuMinClock(enabled: Boolean, minFreqKhz: Int = 676_000): Boolean {
-        val value = if (enabled) minFreqKhz.coerceIn(343_000, 845_000).toString() else "-1"
+        val value = if (enabled) minFreqKhz.coerceIn(343_000, 845_000).toString() else "0"
         val cmd = """for f in /sys/devices/platform/*.mali/dvfs_min_lock; do [ -w "${'$'}f" ] && echo $value > "${'$'}f"; done"""
         return execRoot(cmd).isSuccess
     }
