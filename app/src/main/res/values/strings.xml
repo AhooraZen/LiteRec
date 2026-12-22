@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LiteRec</string>
+
+    <!-- Navigation -->
+    <string name="nav_record">Record</string>
+    <string name="nav_compress">Compress</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Recording status -->
+    <string name="action_record">Record</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_grant">Grant</string>
+    <string name="action_play">Play</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_compress">Compress</string>
+    <string name="action_send_to_compress">Compress</string>
+
+    <string name="status_ready">Ready to record</string>
+    <string name="status_countdown">Starting in %1$s</string>
+    <string name="status_recording">Recording</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_saving">Saving…</string>
+    <string name="status_error">Error: %1$s</string>
+
+    <string name="estimate_mb_per_min">~%1$s</string>
+    <string name="estimate_size_short">%1$s</string>
+    <string name="encoder_badge">%1$s</string>
+    <string name="pill_on">Pill ON</string>
+    <string name="pill_off">Pill OFF</string>
+
+    <!-- Codecs -->
+    <string name="codec_label">Codec</string>
+    <string name="codec_hevc">H.265</string>
+    <string name="codec_avc">H.264</string>
+    <string name="codec_hevc_desc">Smaller files, best efficiency</string>
+    <string name="codec_avc_desc">Wide compatibility, tuned high profile</string>
+
+    <!-- Presets -->
+    <string name="preset_label">Preset</string>
+    <string name="preset_ultra_saver">Ultra Saver</string>
+    <string name="preset_balanced">Balanced</string>
+    <string name="preset_crisp_60">Crisp 60</string>
+    <string name="preset_high">High</string>
+    <string name="preset_custom">Custom</string>
+
+    <!-- Quick chips -->
+    <string name="quick_audio">Audio</string>
+    <string name="quick_resolution">Resolution</string>
+    <string name="quick_fps">FPS</string>
+    <string name="quick_pill">Floating pill</string>
+
+    <!-- Audio sources -->
+    <string name="audio_none">Silent</string>
+    <string name="audio_internal">Internal</string>
+    <string name="audio_mic">Mic</string>
+    <string name="audio_both">Both</string>
+
+    <!-- Resolution modes -->
+    <string name="res_override">Current</string>
+    <string name="res_physical">Native</string>
+    <string name="res_1080p">1080p</string>
+    <string name="res_720p">720p</string>
+    <string name="res_540p">540p</string>
+    <string name="res_480p">480p</string>
+
+    <!-- Recent recordings -->
+    <string name="recent_recordings">Recent recordings</string>
+    <string name="no_recordings_title">No recordings yet</string>
+    <string name="no_recordings_subtitle">Videos are saved in Movies/LiteRec</string>
+    <string name="delete_confirm_title">Delete recording?</string>
+    <string name="delete_confirm_body">This removes the video permanently from your device.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Choose capture mode</string>
+    <string name="onboarding_subtitle">You can switch this anytime in Settings.</string>
+    <string name="onboarding_root_detected">Root access detected</string>
+    <string name="onboarding_root_not_detected">Root access not detected</string>
+    <string name="onboarding_root_checking">Checking root access…</string>
+    <string name="mode_root_title">Root Mode</string>
+    <string name="mode_root_desc">Skip the Android consent prompt on start and optionally show screen touches while recording.</string>
+    <string name="mode_standard_title">Standard Mode</string>
+    <string name="mode_standard_desc">No root needed. Uses the standard Android screen capture permission prompt.</string>
+    <string name="mode_recommended">Recommended</string>
+
+    <!-- Compress screen -->
+    <string name="compress_title">Video compressor</string>
+    <string name="compress_pick_video">Pick video</string>
+    <string name="compress_change_video">Change</string>
+    <string name="compress_empty_title">Shrink any video</string>
+    <string name="compress_empty_subtitle">Hardware-accelerated H.265 and H.264 compression directly on device.</string>
+    <string name="compress_source_info">Source</string>
+    <string name="compress_target_mode">Target mode</string>
+    <string name="compress_mode_preset">Preset</string>
+    <string name="compress_mode_size">Target MB</string>
+    <string name="compress_mode_bitrate">Bitrate</string>
+    <string name="compress_target_size">Target size</string>
+    <string name="compress_target_bitrate">Video bitrate</string>
+    <string name="compress_scale">Scale</string>
+    <string name="compress_scale_100">100%</string>
+    <string name="compress_scale_75">75%</string>
+    <string name="compress_scale_720p">720p</string>
+    <string name="compress_scale_540p">540p</string>
+    <string name="compress_scale_480p">480p</string>
+    <string name="compress_audio_mode">Audio</string>
+    <string name="compress_audio_keep">Keep</string>
+    <string name="compress_audio_reencode">Re-encode</string>
+    <string name="compress_audio_strip">Strip</string>
+    <string name="compress_estimated_output">Estimated output</string>
+    <string name="compress_savings">%1$s smaller</string>
+    <string name="compress_larger">Larger than source</string>
+    <string name="compress_start">Start compression</string>
+    <string name="compress_in_progress">Compressing… %1$s</string>
+    <string name="compress_success">Saved compressed video</string>
+    <string name="compress_failed">Compression failed: %1$s</string>
+    <string name="compress_probe_failed">Could not read video metadata</string>
+    <string name="compress_fps_original">Source</string>
+
+    <!-- Settings sections -->
+    <string name="settings_video">Video encoding</string>
+    <string name="settings_bitrate_mode">Bitrate mode</string>
+    <string name="settings_video_bitrate">Video bitrate</string>
+    <string name="settings_gop">Keyframe interval (GOP)</string>
+    <string name="settings_fps">Frame rate</string>
+    <string name="settings_resolution">Resolution</string>
+
+    <string name="settings_audio">Audio &amp; mixing</string>
+    <string name="settings_audio_source">Audio source</string>
+    <string name="settings_audio_bitrate">Audio bitrate</string>
+    <string name="settings_sample_rate">Sample rate</string>
+    <string name="settings_stereo">Stereo audio</string>
+    <string name="settings_internal_gain">Internal gain</string>
+    <string name="settings_mic_gain">Mic gain</string>
+
+    <string name="settings_controls">Floating pill &amp; controls</string>
+    <string name="settings_pill_enabled">Show floating pill</string>
+    <string name="settings_pill_opacity">Pill opacity</string>
+    <string name="settings_pill_scale">Pill size</string>
+    <string name="settings_countdown">Countdown</string>
+    <string name="settings_countdown_off">Off</string>
+    <string name="settings_stop_screen_off">Stop when screen turns off</string>
+    <string name="settings_show_touches">Show touches while recording</string>
+    <string name="settings_show_touches_root_note">Requires Root Mode</string>
+
+    <string name="settings_root_permissions">Root &amp; permissions</string>
+    <string name="settings_capture_mode">Capture mode</string>
+    <string name="settings_auto_skip_consent">Auto-skip consent dialog</string>
+    <string name="settings_overlay_permission">Overlay permission</string>
+    <string name="settings_granted">Granted</string>
+    <string name="settings_not_granted">Not granted</string>
+
+    <string name="settings_language">Language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fa">فارسی</string>
+
+    <string name="settings_about">About</string>
+    <string name="about_rust_core">Rust native core</string>
+    <string name="about_native_loaded">Loaded</string>
+    <string name="about_native_fallback">Kotlin fallback</string>
+    <string name="about_license">License</string>
+    <string name="about_license_value">BSD 3-Clause</string>
+    <string name="about_version">Version</string>
+    <string name="about_desc">Lightweight zero-copy hardware screen recorder and compressor.</string>
+
+    <!-- Misc -->
+    <string name="tile_record_label">LiteRec</string>
+    <string name="tile_recording_subtitle">Recording</string>
+    <string name="permission_audio_denied">Microphone permission is required for mic audio</string>
+    <string name="permission_overlay_needed">Grant overlay permission to show the floating pill</string>
+    <string name="no_app_to_play">No video player found</string>
+    <string name="error_no_projection">Screen capture permission was cancelled</string>
+</resources>

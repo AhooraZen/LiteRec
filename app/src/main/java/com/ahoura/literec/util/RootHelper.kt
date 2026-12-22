@@ -1,0 +1,75 @@
+package com.ahoura.literec.util
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+object RootHelper {
+
+    private val suCandidates = arrayOf(
+        "/system/bin/su",
+        "/system/xbin/su",
+        "/sbin/su",
+        "/debug_ramdisk/su",
+        "/product/bin/su"
+    )
+
+    fun hasSuBinary(): Boolean = suCandidates.any { File(it).canExecute() }
+
+    fun isRootAvailableSync(): Boolean {
+        return try {
+            val proc = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
+            val finished = proc.waitFor(4, TimeUnit.SECONDS)
+            if (!finished) {
+                proc.destroyForcibly()
+                return false
+            }
+            val output = proc.inputStream.bufferedReader().readText()
+            proc.exitValue() == 0 && output.contains("uid=0")
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    suspend fun isRootAvailable(): Boolean = withContext(Dispatchers.IO) {
+        isRootAvailableSync()
+    }
+
+    suspend fun execRoot(command: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val proc = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
+            val finished = proc.waitFor(6, TimeUnit.SECONDS)
+            if (!finished) {
+                proc.destroyForcibly()
+                error("Root command timed out")
+            }
+            val output = proc.inputStream.bufferedReader().readText().trim()
+            if (proc.exitValue() != 0) {
+                error("su exited with ${proc.exitValue()}: $output")
+            }
+            output
+        }
+    }
+
+    suspend fun setShowTouches(enabled: Boolean): Boolean {
+        val value = if (enabled) 1 else 0
+        return execRoot("settings put system show_touches $value").isSuccess
+    }
+
+    suspend fun grantProjectMedia(packageName: String): Boolean {
+        return execRoot("appops set $packageName PROJECT_MEDIA allow").isSuccess
+    }
+
+    suspend fun grantSystemAlertWindow(packageName: String): Boolean {
+        return execRoot("appops set $packageName SYSTEM_ALERT_WINDOW allow").isSuccess
+    }
+
+    suspend fun getPhysicalDisplaySize(): Pair<Int, Int>? {
+        val output = execRoot("wm size").getOrNull() ?: return null
+        val match = Regex("""Physical size:\s*(\d+)x(\d+)""").find(output) ?: return null
+        val w = match.groupValues[1].toIntOrNull() ?: return null
+        val h = match.groupValues[2].toIntOrNull() ?: return null
+        return w to h
+    }
+}

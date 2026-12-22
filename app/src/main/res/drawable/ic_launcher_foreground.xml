@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimalist viewfinder brackets -->
+    <path
+        android:pathData="M30,42 L30,36 A6,6 0 0,1 36,30 L42,30"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F1F4F9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M66,30 L72,30 A6,6 0 0,1 78,36 L78,42"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F1F4F9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M78,66 L78,72 A6,6 0 0,1 72,78 L66,78"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F1F4F9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M42,78 L36,78 A6,6 0 0,1 30,72 L30,66"
+        android:strokeWidth="4.5"
+        android:strokeColor="#F1F4F9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Outer aperture ring -->
+    <path
+        android:pathData="M54,39 A15,15 0 1,0 54,69 A15,15 0 1,0 54,39 Z"
+        android:strokeWidth="3.5"
+        android:strokeColor="#2A3442" />
+    <!-- Coral-red recording dot -->
+    <path
+        android:fillColor="#EF5350"
+        android:pathData="M54,43 A11,11 0 1,0 54,65 A11,11 0 1,0 54,43 Z" />
+</vector>

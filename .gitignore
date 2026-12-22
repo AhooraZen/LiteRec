@@ -1,0 +1,31 @@
+# Gradle and Android build output
+.gradle/
+build/
+app/build/
+captures/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Local configuration
+local.properties
+
+# Keystores and signing
+*.jks
+*.keystore
+*.p12
+
+# Rust build artifacts and compiled JNI libraries
+rust/target/
+app/src/main/jniLibs/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,701 @@
+package com.ahoura.literec.ui.screens
+
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.ahoura.literec.R
+import com.ahoura.literec.config.AppLanguage
+import com.ahoura.literec.config.AudioSource
+import com.ahoura.literec.config.BitrateMode
+import com.ahoura.literec.config.Preset
+import com.ahoura.literec.config.RecordConfig
+import com.ahoura.literec.config.ResolutionMode
+import com.ahoura.literec.config.RootMode
+import com.ahoura.literec.config.VideoCodec
+import com.ahoura.literec.core.NativeCore
+import com.ahoura.literec.ui.components.LtrText
+import com.ahoura.literec.ui.components.formatFps
+import com.ahoura.literec.ui.components.formatKbps
+import com.ahoura.literec.ui.components.formatMbps
+import com.ahoura.literec.ui.components.formatPercent
+import com.ahoura.literec.ui.components.formatSeconds
+import com.ahoura.literec.util.LocaleHelper
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SettingsScreen(
+    config: RecordConfig,
+    hasOverlayPermission: Boolean,
+    onUpdateConfig: ((RecordConfig) -> RecordConfig) -> Unit,
+    onRequestOverlayPermission: () -> Unit,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    contentPadding: PaddingValues
+) {
+    val context = LocalContext.current
+    val versionName = remember(context) {
+        runCatching {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(0)
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, 0)
+            }
+            info.versionName
+        }.getOrNull() ?: "1.0.0"
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 24.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Video encoding
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_video),
+                icon = Icons.Rounded.Videocam
+            ) {
+                SectionSubLabel(stringResource(R.string.codec_label))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    VideoCodec.entries.forEach { codec ->
+                        FilterChip(
+                            selected = config.codec == codec,
+                            onClick = { onUpdateConfig { it.copy(codec = codec, preset = Preset.CUSTOM) } },
+                            label = { LtrText(LocaleHelper.bidiLtr(codec.displayLabel)) }
+                        )
+                    }
+                }
+
+                SectionDivider()
+                SectionSubLabel(stringResource(R.string.settings_bitrate_mode))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    BitrateMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = config.bitrateMode == mode,
+                            onClick = { onUpdateConfig { it.copy(bitrateMode = mode, preset = Preset.CUSTOM) } },
+                            label = { LtrText(LocaleHelper.bidiLtr(mode.name)) }
+                        )
+                    }
+                }
+
+                SectionDivider()
+                SliderSettingRow(
+                    label = stringResource(R.string.settings_video_bitrate),
+                    valueLabel = formatMbps(config.videoBitrateBps),
+                    value = config.videoBitrateBps / 1_000_000f,
+                    valueRange = 0.5f..25f,
+                    onValueChange = { mbps ->
+                        val snapped = ((mbps * 2f).roundToInt() * 500_000).coerceIn(500_000, 25_000_000)
+                        onUpdateConfig { it.copy(videoBitrateBps = snapped, preset = Preset.CUSTOM) }
+                    }
+                )
+
+                SectionDivider()
+                SliderSettingRow(
+                    label = stringResource(R.string.settings_gop),
+                    valueLabel = formatSeconds(config.iFrameIntervalSec),
+                    value = config.iFrameIntervalSec.toFloat(),
+                    valueRange = 1f..15f,
+                    steps = 13,
+                    onValueChange = { sec ->
+                        onUpdateConfig { it.copy(iFrameIntervalSec = sec.roundToInt().coerceIn(1, 15)) }
+                    }
+                )
+
+                SectionDivider()
+                SectionSubLabel(stringResource(R.string.settings_fps))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(24, 30, 60).forEach { fps ->
+                        FilterChip(
+                            selected = config.fps == fps,
+                            onClick = { onUpdateConfig { it.copy(fps = fps, preset = Preset.CUSTOM) } },
+                            label = { LtrText(formatFps(fps)) }
+                        )
+                    }
+                }
+
+                SectionDivider()
+                SectionSubLabel(stringResource(R.string.settings_resolution))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ResolutionMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = config.resolutionMode == mode,
+                            onClick = { onUpdateConfig { it.copy(resolutionMode = mode, preset = Preset.CUSTOM) } },
+                            label = { Text(resolutionLabel(mode)) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Audio & mixing
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_audio),
+                icon = Icons.Rounded.AudioFile
+            ) {
+                SectionSubLabel(stringResource(R.string.settings_audio_source))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    AudioSource.entries.forEach { source ->
+                        FilterChip(
+                            selected = config.audioSource == source,
+                            onClick = { onUpdateConfig { it.copy(audioSource = source) } },
+                            label = { Text(audioSourceLabel(source)) }
+                        )
+                    }
+                }
+
+                if (config.audioSource != AudioSource.NONE) {
+                    SectionDivider()
+                    SectionSubLabel(stringResource(R.string.settings_audio_bitrate))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(64_000, 96_000, 128_000, 192_000).forEach { bps ->
+                            FilterChip(
+                                selected = config.audioBitrateBps == bps,
+                                onClick = { onUpdateConfig { it.copy(audioBitrateBps = bps) } },
+                                label = { LtrText(formatKbps(bps)) }
+                            )
+                        }
+                    }
+
+                    SectionDivider()
+                    SectionSubLabel(stringResource(R.string.settings_sample_rate))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(44_100, 48_000).forEach { sr ->
+                            FilterChip(
+                                selected = config.audioSampleRate == sr,
+                                onClick = { onUpdateConfig { it.copy(audioSampleRate = sr) } },
+                                label = { LtrText(LocaleHelper.bidiLtr("${sr / 1000.0} kHz".replace(".0", ""))) }
+                            )
+                        }
+                    }
+
+                    SectionDivider()
+                    SwitchSettingRow(
+                        label = stringResource(R.string.settings_stereo),
+                        checked = config.audioStereo,
+                        onCheckedChange = { checked -> onUpdateConfig { it.copy(audioStereo = checked) } }
+                    )
+
+                    if (config.audioSource == AudioSource.INTERNAL || config.audioSource == AudioSource.BOTH) {
+                        SectionDivider()
+                        SliderSettingRow(
+                            label = stringResource(R.string.settings_internal_gain),
+                            valueLabel = formatPercent(config.internalGain),
+                            value = config.internalGain,
+                            valueRange = 0f..2f,
+                            onValueChange = { gain ->
+                                val snapped = (gain * 20f).roundToInt() / 20f
+                                onUpdateConfig { it.copy(internalGain = snapped) }
+                            }
+                        )
+                    }
+
+                    if (config.audioSource == AudioSource.MIC || config.audioSource == AudioSource.BOTH) {
+                        SectionDivider()
+                        SliderSettingRow(
+                            label = stringResource(R.string.settings_mic_gain),
+                            valueLabel = formatPercent(config.micGain),
+                            value = config.micGain,
+                            valueRange = 0f..2f,
+                            onValueChange = { gain ->
+                                val snapped = (gain * 20f).roundToInt() / 20f
+                                onUpdateConfig { it.copy(micGain = snapped) }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Floating pill & controls
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_controls),
+                icon = Icons.Rounded.Layers
+            ) {
+                SwitchSettingRow(
+                    label = stringResource(R.string.settings_pill_enabled),
+                    checked = config.floatingPillEnabled,
+                    onCheckedChange = { enabled ->
+                        onUpdateConfig { it.copy(floatingPillEnabled = enabled) }
+                    }
+                )
+
+                if (config.floatingPillEnabled) {
+                    SectionDivider()
+                    SliderSettingRow(
+                        label = stringResource(R.string.settings_pill_opacity),
+                        valueLabel = formatPercent(config.floatingPillOpacity),
+                        value = config.floatingPillOpacity,
+                        valueRange = 0.35f..1.0f,
+                        onValueChange = { v ->
+                            onUpdateConfig { it.copy(floatingPillOpacity = (v * 20f).roundToInt() / 20f) }
+                        }
+                    )
+
+                    SectionDivider()
+                    SliderSettingRow(
+                        label = stringResource(R.string.settings_pill_scale),
+                        valueLabel = formatPercent(config.floatingPillScale),
+                        value = config.floatingPillScale,
+                        valueRange = 0.75f..1.35f,
+                        onValueChange = { v ->
+                            onUpdateConfig { it.copy(floatingPillScale = (v * 20f).roundToInt() / 20f) }
+                        }
+                    )
+                }
+
+                SectionDivider()
+                SectionSubLabel(stringResource(R.string.settings_countdown))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0, 3, 5, 10).forEach { sec ->
+                        FilterChip(
+                            selected = config.countdownSec == sec,
+                            onClick = { onUpdateConfig { it.copy(countdownSec = sec) } },
+                            label = {
+                                if (sec == 0) {
+                                    Text(stringResource(R.string.settings_countdown_off))
+                                } else {
+                                    LtrText(formatSeconds(sec))
+                                }
+                            }
+                        )
+                    }
+                }
+
+                SectionDivider()
+                SwitchSettingRow(
+                    label = stringResource(R.string.settings_stop_screen_off),
+                    checked = config.stopOnScreenOff,
+                    onCheckedChange = { checked -> onUpdateConfig { it.copy(stopOnScreenOff = checked) } }
+                )
+
+                SectionDivider()
+                SwitchSettingRow(
+                    label = stringResource(R.string.settings_show_touches),
+                    subtitle = if (config.rootMode != RootMode.ROOT) {
+                        stringResource(R.string.settings_show_touches_root_note)
+                    } else null,
+                    checked = config.showTouches,
+                    enabled = config.rootMode == RootMode.ROOT,
+                    onCheckedChange = { checked -> onUpdateConfig { it.copy(showTouches = checked) } }
+                )
+            }
+        }
+
+        // Root & permissions
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_root_permissions),
+                icon = Icons.Rounded.AdminPanelSettings
+            ) {
+                SectionSubLabel(stringResource(R.string.settings_capture_mode))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = config.rootMode == RootMode.ROOT,
+                        onClick = { onUpdateConfig { it.copy(rootMode = RootMode.ROOT) } },
+                        label = { Text(stringResource(R.string.mode_root_title)) }
+                    )
+                    FilterChip(
+                        selected = config.rootMode == RootMode.STANDARD,
+                        onClick = {
+                            onUpdateConfig {
+                                it.copy(rootMode = RootMode.STANDARD, showTouches = false)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.mode_standard_title)) }
+                    )
+                }
+
+                if (config.rootMode == RootMode.ROOT) {
+                    SectionDivider()
+                    SwitchSettingRow(
+                        label = stringResource(R.string.settings_auto_skip_consent),
+                        checked = config.autoSkipConsent,
+                        onCheckedChange = { checked -> onUpdateConfig { it.copy(autoSkipConsent = checked) } }
+                    )
+                }
+
+                SectionDivider()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.settings_overlay_permission),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(
+                                if (hasOverlayPermission) R.string.settings_granted else R.string.settings_not_granted
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (hasOverlayPermission) {
+                                MaterialTheme.colorScheme.tertiary
+                            } else {
+                                MaterialTheme.colorScheme.error
+                            }
+                        )
+                    }
+                    if (hasOverlayPermission) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        OutlinedButton(onClick = onRequestOverlayPermission) {
+                            Text(stringResource(R.string.action_grant))
+                        }
+                    }
+                }
+            }
+        }
+
+        // Language
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_language),
+                icon = Icons.Rounded.Language
+            ) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = config.language == AppLanguage.SYSTEM,
+                        onClick = { onLanguageSelected(AppLanguage.SYSTEM) },
+                        label = { Text(stringResource(R.string.lang_system)) }
+                    )
+                    FilterChip(
+                        selected = config.language == AppLanguage.EN,
+                        onClick = { onLanguageSelected(AppLanguage.EN) },
+                        label = { LtrText(stringResource(R.string.lang_en)) }
+                    )
+                    FilterChip(
+                        selected = config.language == AppLanguage.FA,
+                        onClick = { onLanguageSelected(AppLanguage.FA) },
+                        label = { Text(stringResource(R.string.lang_fa)) }
+                    )
+                }
+            }
+        }
+
+        // About & Rust Native status
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.settings_about),
+                icon = Icons.Rounded.Info
+            ) {
+                Text(
+                    text = stringResource(R.string.about_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                SectionDivider()
+                InfoRow(
+                    label = stringResource(R.string.about_version),
+                    value = LocaleHelper.bidiLtr(versionName),
+                    ltrValue = true
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Code,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(R.string.about_rust_core),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (NativeCore.isNativeLoaded()) {
+                            MaterialTheme.colorScheme.tertiaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        }
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (NativeCore.isNativeLoaded()) {
+                                    R.string.about_native_loaded
+                                } else {
+                                    R.string.about_native_fallback
+                                }
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (NativeCore.isNativeLoaded()) {
+                                MaterialTheme.colorScheme.onTertiaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                InfoRow(
+                    label = stringResource(R.string.about_license),
+                    value = LocaleHelper.bidiLtr(stringResource(R.string.about_license_value)),
+                    ltrValue = true
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsSectionCard(
+    title: String,
+    icon: ImageVector,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SectionSubLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+}
+
+@Composable
+private fun SectionDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(vertical = 4.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    )
+}
+
+@Composable
+private fun SwitchSettingRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+    enabled: Boolean = true
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (enabled) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                }
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled
+        )
+    }
+}
+
+@Composable
+private fun SliderSettingRow(
+    label: String,
+    valueLabel: String,
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    steps: Int = 0
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            LtrText(
+                text = valueLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        Slider(
+            value = value.coerceIn(valueRange.start, valueRange.endInclusive),
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            steps = steps
+        )
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String, ltrValue: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        if (ltrValue) {
+            LtrText(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun resolutionLabel(mode: ResolutionMode): String = when (mode) {
+    ResolutionMode.OVERRIDE -> stringResource(R.string.res_override)
+    ResolutionMode.PHYSICAL -> stringResource(R.string.res_physical)
+    ResolutionMode.P1080 -> LocaleHelper.bidiLtr(stringResource(R.string.res_1080p))
+    ResolutionMode.P720 -> LocaleHelper.bidiLtr(stringResource(R.string.res_720p))
+    ResolutionMode.P540 -> LocaleHelper.bidiLtr(stringResource(R.string.res_540p))
+    ResolutionMode.P480 -> LocaleHelper.bidiLtr(stringResource(R.string.res_480p))
+}
+
+@Composable
+fun audioSourceLabel(source: AudioSource): String = when (source) {
+    AudioSource.NONE -> stringResource(R.string.audio_none)
+    AudioSource.INTERNAL -> stringResource(R.string.audio_internal)
+    AudioSource.MIC -> stringResource(R.string.audio_mic)
+    AudioSource.BOTH -> stringResource(R.string.audio_both)
+}
+
+@Composable
+fun presetLabel(preset: Preset): String = when (preset) {
+    Preset.ULTRA_SAVER -> stringResource(R.string.preset_ultra_saver)
+    Preset.BALANCED -> stringResource(R.string.preset_balanced)
+    Preset.CRISP_60 -> stringResource(R.string.preset_crisp_60)
+    Preset.HIGH_QUALITY -> stringResource(R.string.preset_high)
+    Preset.CUSTOM -> stringResource(R.string.preset_custom)
+}

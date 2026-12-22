@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LiteRec</string>
+
+    <!-- Navigation -->
+    <string name="nav_record">ضبط</string>
+    <string name="nav_compress">فشرده‌سازی</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- Actions -->
+    <string name="action_record">شروع ضبط</string>
+    <string name="action_stop">توقف</string>
+    <string name="action_pause">مکث</string>
+    <string name="action_resume">ادامه</string>
+    <string name="action_cancel">لغو</string>
+    <string name="action_done">تأیید</string>
+    <string name="action_continue">ادامه</string>
+    <string name="action_allow">اجازه</string>
+    <string name="action_grant">فعال‌سازی</string>
+    <string name="action_play">پخش</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_compress">فشرده‌سازی</string>
+    <string name="action_send_to_compress">فشرده کن</string>
+
+    <string name="status_ready">آماده ضبط</string>
+    <string name="status_countdown">شروع تا %1$s</string>
+    <string name="status_recording">در حال ضبط</string>
+    <string name="status_paused">متوقف شده</string>
+    <string name="status_saving">در حال ذخیره…</string>
+    <string name="status_error">خطا: %1$s</string>
+
+    <string name="estimate_mb_per_min">حدود %1$s</string>
+    <string name="estimate_size_short">%1$s</string>
+    <string name="encoder_badge">%1$s</string>
+    <string name="pill_on">دکمه شناور روشن</string>
+    <string name="pill_off">دکمه شناور خاموش</string>
+
+    <!-- Codecs -->
+    <string name="codec_label">کدک</string>
+    <string name="codec_hevc">H.265</string>
+    <string name="codec_avc">H.264</string>
+    <string name="codec_hevc_desc">حجم کمتر با بهترین بهینگی</string>
+    <string name="codec_avc_desc">سازگاری گسترده با پروفایل بهینه</string>
+
+    <!-- Presets -->
+    <string name="preset_label">حالت آماده</string>
+    <string name="preset_ultra_saver">فوق کم‌حجم</string>
+    <string name="preset_balanced">متعادل</string>
+    <string name="preset_crisp_60">روان ۶۰ فریم</string>
+    <string name="preset_high">باکیفیت</string>
+    <string name="preset_custom">سفارشی</string>
+
+    <!-- Quick chips -->
+    <string name="quick_audio">صدا</string>
+    <string name="quick_resolution">وضوح</string>
+    <string name="quick_fps">فریم</string>
+    <string name="quick_pill">دکمه شناور</string>
+
+    <!-- Audio sources -->
+    <string name="audio_none">بی‌صدا</string>
+    <string name="audio_internal">صدای دستگاه</string>
+    <string name="audio_mic">میکروفون</string>
+    <string name="audio_both">هر دو</string>
+
+    <!-- Resolution modes -->
+    <string name="res_override">فعلی</string>
+    <string name="res_physical">اصلی</string>
+    <string name="res_1080p">1080p</string>
+    <string name="res_720p">720p</string>
+    <string name="res_540p">540p</string>
+    <string name="res_480p">480p</string>
+
+    <!-- Recent recordings -->
+    <string name="recent_recordings">ضبط‌های اخیر</string>
+    <string name="no_recordings_title">هنوز ویدیویی ضبط نشده</string>
+    <string name="no_recordings_subtitle">ویدیوها در پوشه Movies/LiteRec ذخیره می‌شوند</string>
+    <string name="delete_confirm_title">ویدیو حذف شود؟</string>
+    <string name="delete_confirm_body">این فایل برای همیشه از دستگاه پاک می‌شود.</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">انتخاب حالت ضبط</string>
+    <string name="onboarding_subtitle">هر زمان می‌توانید از تنظیمات آن را تغییر دهید.</string>
+    <string name="onboarding_root_detected">دسترسی روت شناسایی شد</string>
+    <string name="onboarding_root_not_detected">دسترسی روت شناسایی نشد</string>
+    <string name="onboarding_root_checking">در حال بررسی دسترسی روت…</string>
+    <string name="mode_root_title">حالت روت</string>
+    <string name="mode_root_desc">رد کردن پیام اجازه اندروید هنگام شروع و امکان نمایش لمس صفحه هنگام ضبط.</string>
+    <string name="mode_standard_title">حالت عادی</string>
+    <string name="mode_standard_desc">نیازی به روت نیست و از پنجره اجازه استاندارد اندروید استفاده می‌شود.</string>
+    <string name="mode_recommended">پیشنهادی</string>
+
+    <!-- Compress screen -->
+    <string name="compress_title">فشرده‌سازی ویدیو</string>
+    <string name="compress_pick_video">انتخاب ویدیو</string>
+    <string name="compress_change_video">تغییر</string>
+    <string name="compress_empty_title">کاهش حجم هر ویدیویی</string>
+    <string name="compress_empty_subtitle">فشرده‌سازی سخت‌افزاری H.265 و H.264 مستقیماً روی دستگاه.</string>
+    <string name="compress_source_info">فایل ورودی</string>
+    <string name="compress_target_mode">روش تنظیم حجم</string>
+    <string name="compress_mode_preset">حالت آماده</string>
+    <string name="compress_mode_size">حجم دلخواه</string>
+    <string name="compress_mode_bitrate">بیت‌ریت</string>
+    <string name="compress_target_size">حجم نهایی</string>
+    <string name="compress_target_bitrate">بیت‌ریت تصویر</string>
+    <string name="compress_scale">مقیاس وضوح</string>
+    <string name="compress_scale_100">100%</string>
+    <string name="compress_scale_75">75%</string>
+    <string name="compress_scale_720p">720p</string>
+    <string name="compress_scale_540p">540p</string>
+    <string name="compress_scale_480p">480p</string>
+    <string name="compress_audio_mode">صدا</string>
+    <string name="compress_audio_keep">نگهداری</string>
+    <string name="compress_audio_reencode">کدگذاری مجدد</string>
+    <string name="compress_audio_strip">حذف صدا</string>
+    <string name="compress_estimated_output">حجم تخمینی خروجی</string>
+    <string name="compress_savings">%1$s کم‌حجم‌تر</string>
+    <string name="compress_larger">بزرگ‌تر از فایل اصلی</string>
+    <string name="compress_start">شروع فشرده‌سازی</string>
+    <string name="compress_in_progress">در حال فشرده‌سازی… %1$s</string>
+    <string name="compress_success">ویدیو با موفقیت ذخیره شد</string>
+    <string name="compress_failed">خطا در فشرده‌سازی: %1$s</string>
+    <string name="compress_probe_failed">خواندن اطلاعات ویدیو انجام نشد</string>
+    <string name="compress_fps_original">اصلی</string>
+
+    <!-- Settings sections -->
+    <string name="settings_video">کدگذاری تصویر</string>
+    <string name="settings_bitrate_mode">حالت بیت‌ریت</string>
+    <string name="settings_video_bitrate">بیت‌ریت تصویر</string>
+    <string name="settings_gop">فاصله فریم کلیدی (GOP)</string>
+    <string name="settings_fps">نرخ فریم</string>
+    <string name="settings_resolution">وضوح تصویر</string>
+
+    <string name="settings_audio">صدا و میکس</string>
+    <string name="settings_audio_source">منبع صدا</string>
+    <string name="settings_audio_bitrate">بیت‌ریت صدا</string>
+    <string name="settings_sample_rate">نرخ نمونه‌برداری</string>
+    <string name="settings_stereo">صدای استریو</string>
+    <string name="settings_internal_gain">بلندی صدای دستگاه</string>
+    <string name="settings_mic_gain">بلندی میکروفون</string>
+
+    <string name="settings_controls">دکمه شناور و کنترل‌ها</string>
+    <string name="settings_pill_enabled">نمایش دکمه شناور</string>
+    <string name="settings_pill_opacity">شفافیت دکمه</string>
+    <string name="settings_pill_scale">اندازه دکمه</string>
+    <string name="settings_countdown">شمارش معکوس</string>
+    <string name="settings_countdown_off">خاموش</string>
+    <string name="settings_stop_screen_off">توقف هنگام خاموش شدن صفحه</string>
+    <string name="settings_show_touches">نمایش لمس‌ها هنگام ضبط</string>
+    <string name="settings_show_touches_root_note">نیازمند حالت روت</string>
+
+    <string name="settings_root_permissions">روت و دسترسی‌ها</string>
+    <string name="settings_capture_mode">حالت ضبط</string>
+    <string name="settings_auto_skip_consent">رد کردن خودکار پنجره اجازه</string>
+    <string name="settings_overlay_permission">اجازه نمایش روی برنامه‌ها</string>
+    <string name="settings_granted">فعال</string>
+    <string name="settings_not_granted">غیرفعال</string>
+
+    <string name="settings_language">زبان برنامه</string>
+    <string name="lang_system">پیروی از سیستم</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fa">فارسی</string>
+
+    <string name="settings_about">درباره برنامه</string>
+    <string name="about_rust_core">هسته بومی Rust</string>
+    <string name="about_native_loaded">فعال</string>
+    <string name="about_native_fallback">حالت پشتیبان Kotlin</string>
+    <string name="about_license">مجوز</string>
+    <string name="about_license_value">BSD 3-Clause</string>
+    <string name="about_version">نسخه</string>
+    <string name="about_desc">ضبط‌کننده و فشرده‌ساز سبک صفحه نمایش با شتاب سخت‌افزاری.</string>
+
+    <!-- Misc -->
+    <string name="tile_record_label">LiteRec</string>
+    <string name="tile_recording_subtitle">در حال ضبط</string>
+    <string name="permission_audio_denied">برای ضبط صدا به اجازه میکروفون نیاز است</string>
+    <string name="permission_overlay_needed">برای نمایش دکمه شناور اجازه نمایش روی برنامه‌ها را فعال کنید</string>
+    <string name="no_app_to_play">برنامه‌ای برای پخش ویدیو پیدا نشد</string>
+    <string name="error_no_projection">اجازه ضبط صفحه لغو شد</string>
+</resources>
