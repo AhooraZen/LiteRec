@@ -209,8 +209,8 @@
 
     <string name="help_bmode_title">Bitrate mode</string>
     <string name="help_bmode_summary">Controls how bits are spent between still screens and fast motion.</string>
-    <string name="help_bmode_s1">VBR saves massive space on static UI, text, and chats.</string>
-    <string name="help_bmode_s2">CBR keeps a flat bitrate; CQ tries to hold constant sharpness.</string>
+    <string name="help_bmode_s1">CBR (recommended) enforces your exact target bitrate and bypasses Android 12+ VBR bitrate inflation.</string>
+    <string name="help_bmode_s2">VBR may be raised automatically by Android to ~1.6 Mbps; CQ holds constant sharpness.</string>
 
     <string name="help_bitrate_title">Video bitrate</string>
     <string name="help_bitrate_summary">Sets the target data rate. Higher means crisper fast motion and bigger files.</string>

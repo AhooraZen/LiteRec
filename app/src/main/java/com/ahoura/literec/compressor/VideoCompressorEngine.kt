@@ -85,6 +85,12 @@ class VideoCompressorEngine {
                         if (sizeIdx >= 0 && !cursor.isNull(sizeIdx)) sizeBytes = cursor.getLong(sizeIdx)
                     }
                 }
+            // Prefer actual FD statSize because MediaStore SIZE can lag right after muxer.stop().
+            runCatching {
+                resolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                    if (pfd.statSize > 0L) sizeBytes = pfd.statSize
+                }
+            }
 
             val extractor = MediaExtractor()
             extractor.setDataSource(context, uri, null)
@@ -354,6 +360,12 @@ class VideoCompressorEngine {
                     val cv = ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }
                     context.contentResolver.update(uri, cv, null, null)
                 }
+                val outBytes = runCatching { pfd.statSize }.getOrDefault(0L)
+                if (info.sizeBytes > 0L && outBytes >= info.sizeBytes) {
+                    runCatching { context.contentResolver.delete(uri, null, null) }
+                    outputUri = null
+                    error("Output was not smaller than source; original kept")
+                }
                 uri
             } finally {
                 runCatching { decoder?.stop() }
@@ -412,6 +424,8 @@ class VideoCompressorEngine {
         iFrameIntervalSec: Int
     ): MediaCodec {
         val enc = MediaCodec.createByCodecName(encoderInfo.name)
+        // Use CBR to bypass Android 12+ VQApply (libmediaformatshaper), which otherwise
+        // silently inflates low VBR bitrates and makes compressed files bigger than source.
         val tuned = HardwareEncoderSelector.configureVideoFormat(
             encoder = encoderInfo,
             codec = codec,
@@ -419,7 +433,7 @@ class VideoCompressorEngine {
             height = height,
             fps = fps,
             bitrateBps = bitrateBps,
-            bitrateMode = BitrateMode.VBR,
+            bitrateMode = BitrateMode.CBR,
             iFrameIntervalSec = iFrameIntervalSec,
             safeFallback = false,
             isOfflinePostProcess = true
@@ -435,7 +449,7 @@ class VideoCompressorEngine {
                 height = height,
                 fps = fps,
                 bitrateBps = bitrateBps,
-                bitrateMode = BitrateMode.VBR,
+                bitrateMode = BitrateMode.CBR,
                 iFrameIntervalSec = iFrameIntervalSec,
                 safeFallback = true
             )

@@ -2,12 +2,6 @@ package com.ahoura.literec.ui.screens
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +58,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -397,25 +390,11 @@ private fun HeroRecordCard(
     val isStopping = recorderState.status == RecorderStatus.STOPPING
     val isActive = isRecording || isPaused
 
-    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
-    val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.35f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(750),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulseAlpha"
-    )
-
-    val cardColor by animateColorAsState(
-        targetValue = if (isActive) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        label = "heroCardColor"
-    )
+    val cardColor = if (isActive) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -439,7 +418,6 @@ private fun HeroRecordCard(
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .alpha(if (isRecording) pulseAlpha else 1f)
                             .clip(CircleShape)
                             .background(
                                 when {
@@ -466,21 +444,19 @@ private fun HeroRecordCard(
                     )
                 }
 
-                // Estimate / Pill badge
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest
-                ) {
-                    LtrText(
-                        text = if (isActive && recorderState.bytesWritten > 0L) {
-                            LocaleHelper.bidiLtr(RecordingsRepository.formatSize(recorderState.bytesWritten))
-                        } else {
-                            stringResource(R.string.estimate_mb_per_min, estimateMbPerMin)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                // Static estimated size badge (no live byte churn during recording)
+                if (!isActive) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest
+                    ) {
+                        LtrText(
+                            text = stringResource(R.string.estimate_mb_per_min, estimateMbPerMin),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
 
@@ -745,17 +721,18 @@ private fun PostProcessBannerCard(
                 postProcessState.status == PostProcessStatus.COMPLETED -> {
                     val orig = RecordingsRepository.formatSize(postProcessState.originalBytes)
                     val out = RecordingsRepository.formatSize(postProcessState.outputBytes)
-                    val savedPct = if (postProcessState.originalBytes > 0L && postProcessState.outputBytes > 0L) {
+                    val diffPct = if (postProcessState.originalBytes > 0L && postProcessState.outputBytes > 0L) {
                         (((postProcessState.originalBytes - postProcessState.outputBytes) * 100L) /
-                            postProcessState.originalBytes).coerceIn(0L, 99L)
+                            postProcessState.originalBytes)
                     } else 0L
+                    val pctLabel = if (diffPct >= 0L) "-$diffPct%" else "+${-diffPct}%"
                     Text(
                         text = stringResource(R.string.pp_done_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                     LtrText(
-                        text = LocaleHelper.bidiLtr("$orig → $out (-$savedPct%)"),
+                        text = LocaleHelper.bidiLtr("$orig → $out ($pctLabel)"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )

@@ -64,7 +64,7 @@ data class RecordConfig(
     val codec: VideoCodec = VideoCodec.HEVC,
     val resolutionMode: ResolutionMode = ResolutionMode.OVERRIDE,
     val fps: Int = 30,
-    val bitrateMode: BitrateMode = BitrateMode.VBR,
+    val bitrateMode: BitrateMode = BitrateMode.CBR,
     val videoBitrateBps: Int = 2_500_000,
     val iFrameIntervalSec: Int = 10,
     val audioSource: AudioSource = AudioSource.NONE,

@@ -209,8 +209,8 @@
 
     <string name="help_bmode_title">حالت بیت‌ریت</string>
     <string name="help_bmode_summary">روش تقسیم حجم داده بین صفحه‌های ثابت و حرکت‌های سریع را مشخص می‌کند.</string>
-    <string name="help_bmode_s1">VBR روی متن و رابط کاربری ثابت حجم را خیلی کم می‌کند.</string>
-    <string name="help_bmode_s2">CBR بیت‌ریت ثابت می‌ماند؛ CQ سعی می‌کند وضوح را یکنواخت نگه دارد.</string>
+    <string name="help_bmode_s1">حالت CBR (پیشنهادی) دقیقاً بیت‌ریت انتخابی تو را رعایت می‌کند و محدودیت اندروید ۱۲ به بالا روی VBR را دور می‌زند.</string>
+    <string name="help_bmode_s2">در حالت VBR اندروید ممکن است بیت‌ریت را اجباری تا ~1.6 Mbps بالا ببرد؛ CQ وضوح را ثابت نگه می‌دارد.</string>
 
     <string name="help_bitrate_title">بیت‌ریت ویدیو</string>
     <string name="help_bitrate_summary">سرعت مصرف داده در ثانیه. هرچه بالاتر باشد تصویر حرکتی شارپ‌تر و فایل بزرگ‌تر می‌شود.</string>

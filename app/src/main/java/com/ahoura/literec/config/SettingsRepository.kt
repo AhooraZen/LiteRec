@@ -14,6 +14,29 @@ class SettingsRepository(context: Context) {
     private val prefs: SharedPreferences =
         appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    init {
+        migrateIfNeeded()
+    }
+
+    private fun migrateIfNeeded() {
+        val version = prefs.getInt(KEY_SCHEMA_VERSION, 1)
+        if (version < 2) {
+            // Android 12+ VQApply (libmediaformatshaper) silently inflates low VBR bitrates
+            // (e.g. 500 kbps -> 1.62 Mbps). Migrate existing VBR configs once to CBR so target
+            // bitrates and file sizes are actually obeyed.
+            prefs.edit().apply {
+                if (prefs.getString(KEY_BITRATE_MODE, null) == BitrateMode.VBR.name) {
+                    putString(KEY_BITRATE_MODE, BitrateMode.CBR.name)
+                }
+                if (prefs.getString(KEY_CUSTOM_BITRATE_MODE, null) == BitrateMode.VBR.name) {
+                    putString(KEY_CUSTOM_BITRATE_MODE, BitrateMode.CBR.name)
+                }
+                putInt(KEY_SCHEMA_VERSION, 2)
+                commit()
+            }
+        }
+    }
+
     private val _config = MutableStateFlow(load())
     val config: StateFlow<RecordConfig> = _config.asStateFlow()
 
@@ -76,7 +99,7 @@ class SettingsRepository(context: Context) {
                 preset = preset,
                 resolutionMode = resMode,
                 fps = fps,
-                bitrateMode = BitrateMode.VBR,
+                bitrateMode = BitrateMode.CBR,
                 videoBitrateBps = bitrate,
                 iFrameIntervalSec = iFrameSec
             )
@@ -100,7 +123,7 @@ class SettingsRepository(context: Context) {
             fps = prefs.getInt(KEY_CUSTOM_FPS, base.fps).coerceIn(15, 120),
             bitrateMode = prefs.getEnum(KEY_CUSTOM_BITRATE_MODE, base.bitrateMode),
             videoBitrateBps = prefs.getInt(KEY_CUSTOM_VIDEO_BITRATE, base.videoBitrateBps)
-                .coerceIn(400_000, 30_000_000),
+                .coerceIn(250_000, 30_000_000),
             iFrameIntervalSec = prefs.getInt(KEY_CUSTOM_IFRAME_SEC, base.iFrameIntervalSec)
                 .coerceIn(1, 30)
         )
@@ -115,7 +138,7 @@ class SettingsRepository(context: Context) {
             fps = prefs.getInt(KEY_FPS, defaults.fps).coerceIn(15, 120),
             bitrateMode = prefs.getEnum(KEY_BITRATE_MODE, defaults.bitrateMode),
             videoBitrateBps = prefs.getInt(KEY_VIDEO_BITRATE, defaults.videoBitrateBps)
-                .coerceIn(400_000, 30_000_000),
+                .coerceIn(250_000, 30_000_000),
             iFrameIntervalSec = prefs.getInt(KEY_IFRAME_SEC, defaults.iFrameIntervalSec)
                 .coerceIn(1, 30),
             audioSource = prefs.getEnum(KEY_AUDIO_SOURCE, defaults.audioSource),
@@ -249,6 +272,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_CUSTOM_BITRATE_MODE = "custom_bitrate_mode"
         private const val KEY_CUSTOM_VIDEO_BITRATE = "custom_video_bitrate_bps"
         private const val KEY_CUSTOM_IFRAME_SEC = "custom_iframe_sec"
+        private const val KEY_SCHEMA_VERSION = "schema_version"
 
         @Volatile
         private var instance: SettingsRepository? = null

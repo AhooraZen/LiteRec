@@ -243,7 +243,7 @@ class ScreenRecorderEngine(
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             drainVideoLoop()
         }
-        h.postDelayed(statsRunnable, 500L)
+        h.postDelayed(statsRunnable, 1000L)
         uri
     }.onFailure {
         cleanup(deleteEmpty = true)
@@ -412,11 +412,13 @@ class ScreenRecorderEngine(
     private val statsRunnable = object : Runnable {
         override fun run() {
             if (!running.get()) return
-            val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L) -
-                (currentPausedTotalUs() / 1000L)
-            val bytes = muxerCoordinator?.bytesWritten ?: 0L
-            onStatsUpdate(bytes, elapsedMs.coerceAtLeast(0L), activeEncoderName)
-            handler?.postDelayed(this, 500L)
+            if (!paused.get()) {
+                val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L) -
+                    (currentPausedTotalUs() / 1000L)
+                val bytes = muxerCoordinator?.bytesWritten ?: 0L
+                onStatsUpdate(bytes, elapsedMs.coerceAtLeast(0L), activeEncoderName)
+            }
+            handler?.postDelayed(this, 1000L)
         }
     }
 

@@ -81,7 +81,6 @@ class RecorderService : Service() {
     private var countdownJob: Job? = null
     private var postProcessJob: Job? = null
     private var postProcessEngine: VideoCompressorEngine? = null
-    private var lastNotifyMs = 0L
     private var lastPillSec = -1L
     private var engine: ScreenRecorderEngine? = null
     private var pillController: FloatingPillController? = null
@@ -224,21 +223,15 @@ class RecorderService : Service() {
             config = cfg,
             onStatsUpdate = { bytes, elapsed, encName ->
                 val cur = _state.value
-                if (cur.status == RecorderStatus.RECORDING || cur.status == RecorderStatus.PAUSED) {
-                    _state.value = cur.copy(
-                        elapsedMs = elapsed,
-                        bytesWritten = bytes,
-                        encoderName = encName
-                    )
+                if (cur.status == RecorderStatus.RECORDING) {
                     val sec = elapsed / 1000L
                     if (sec != lastPillSec) {
                         lastPillSec = sec
-                        pillController?.updateState(elapsed, cur.status == RecorderStatus.PAUSED)
-                    }
-                    val nowMs = System.currentTimeMillis()
-                    if (nowMs - lastNotifyMs >= 900L) {
-                        lastNotifyMs = nowMs
-                        updateNotification(cur.status, elapsed)
+                        _state.value = cur.copy(
+                            elapsedMs = elapsed,
+                            encoderName = encName
+                        )
+                        pillController?.updateState(elapsed, paused = false)
                     }
 
                     // Enforce optional limits
@@ -260,7 +253,6 @@ class RecorderService : Service() {
 
         val result = rec.start()
         result.onSuccess {
-            lastNotifyMs = 0L
             lastPillSec = -1L
             _state.value = RecorderState(status = RecorderStatus.RECORDING)
             updateNotification(RecorderStatus.RECORDING, 0L)
@@ -478,10 +470,19 @@ class RecorderService : Service() {
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_rec)
             .setContentTitle(title)
-            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+
+        if (status == RecorderStatus.RECORDING) {
+            // Native SystemUI chronometer avoids spamming NotificationManager.notify() every second.
+            builder.setUsesChronometer(true)
+                .setWhen(System.currentTimeMillis() - elapsedMs)
+                .setShowWhen(true)
+        } else {
+            builder.setUsesChronometer(false)
+                .setContentText(text)
+        }
 
         if (status == RecorderStatus.RECORDING) {
             val pauseIntent = PendingIntent.getService(
