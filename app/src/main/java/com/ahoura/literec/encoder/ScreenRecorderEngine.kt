@@ -192,6 +192,7 @@ class ScreenRecorderEngine(
         videoEncoder = codec
         inputSurface = codec.createInputSurface()
         codec.start()
+        HardwareEncoderSelector.applyTargetBitrate(codec, config.videoBitrateBps)
 
         val muxer = MediaMuxer(pfd.fileDescriptor, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         val expectAudio = config.audioSource != AudioSource.NONE

@@ -1,9 +1,11 @@
 package com.ahoura.literec.encoder
 
+import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
+import android.os.Bundle
 import com.ahoura.literec.config.BitrateMode
 import com.ahoura.literec.config.VideoCodec
 
@@ -128,14 +130,12 @@ object HardwareEncoderSelector {
             BitrateMode.CBR -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR
             BitrateMode.CQ -> MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CQ
         }
-        val selectedMode = when {
-            encoder.supportedBitrateModes.contains(desiredMode) -> desiredMode
-            encoder.supportedBitrateModes.contains(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR) ->
-                MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR
-            else -> encoder.supportedBitrateModes.firstOrNull()
-        }
-        if (selectedMode != null && !safeFallback) {
-            format.setInteger(MediaFormat.KEY_BITRATE_MODE, selectedMode)
+        // Pass desiredMode directly without filtering through encoder.supportedBitrateModes:
+        // legacy vendor media_codecs.xml files (e.g. Exynos 7885) omit <Feature name="bitrate-modes">,
+        // making Android report VBR-only and letting VQApply inflate low bitrates even when the
+        // hardware OMX encoder supports CBR.
+        if (!safeFallback) {
+            format.setInteger(MediaFormat.KEY_BITRATE_MODE, desiredMode)
         }
 
         if (!safeFallback) {
@@ -183,6 +183,15 @@ object HardwareEncoderSelector {
         }
 
         return format
+    }
+
+    fun applyTargetBitrate(codec: MediaCodec, bitrateBps: Int) {
+        runCatching {
+            val params = Bundle().apply {
+                putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bitrateBps)
+            }
+            codec.setParameters(params)
+        }
     }
 
     private fun pickAvcLevel(width: Int, height: Int, fps: Int): Int {

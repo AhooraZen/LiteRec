@@ -244,6 +244,7 @@ class VideoCompressorEngine {
                 eglSurface.makeCurrent()
                 outputTex = GlOutputTexture()
                 encoder.start()
+                HardwareEncoderSelector.applyTargetBitrate(encoder, targetVideoBps)
 
                 val decMime = videoFormat.getString(MediaFormat.KEY_MIME) ?: "video/avc"
                 decoder = MediaCodec.createDecoderByType(decMime)
