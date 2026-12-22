@@ -403,7 +403,7 @@ class RecorderService : Service() {
                     )
                 } else {
                     val targetMb = if (origBytes > 0L) {
-                        ((origBytes * cfg.postProcessTargetPercent) / 100f) / (1024f * 1024f)
+                        ((origBytes * cfg.postProcessTargetPercent) / 100f) / 1_000_000f
                     } else null
                     CompressorOptions(
                         codec = cfg.postProcessCodec,
@@ -416,7 +416,7 @@ class RecorderService : Service() {
                 }
             } else {
                 val targetMb = if (origBytes > 0L) {
-                    ((origBytes * cfg.postProcessTargetPercent) / 100f) / (1024f * 1024f)
+                    ((origBytes * cfg.postProcessTargetPercent) / 100f) / 1_000_000f
                 } else null
                 CompressorOptions(
                     codec = cfg.postProcessCodec,

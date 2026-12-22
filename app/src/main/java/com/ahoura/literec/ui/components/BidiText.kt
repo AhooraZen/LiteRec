@@ -41,10 +41,10 @@ fun formatKbps(bps: Int): String =
     LocaleHelper.bidiLtr("${bps / 1000} kbps")
 
 fun formatMbPerMin(bytesPerMin: Long): String =
-    LocaleHelper.bidiLtr(String.format(Locale.US, "%.1f MB/min", bytesPerMin / (1024.0 * 1024.0)))
+    LocaleHelper.bidiLtr(String.format(Locale.US, "%.1f MB/min", bytesPerMin / 1_000_000.0))
 
 fun formatMb(bytes: Long): String =
-    LocaleHelper.bidiLtr(String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0)))
+    LocaleHelper.bidiLtr(String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0))
 
 fun formatResolution(width: Int, height: Int): String =
     LocaleHelper.bidiLtr("${width}×${height}")

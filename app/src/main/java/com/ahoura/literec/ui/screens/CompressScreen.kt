@@ -129,7 +129,7 @@ fun CompressScreen(
             if (probed == null) {
                 probeFailed = true
             } else {
-                val srcMb = (probed.sizeBytes / (1024f * 1024f)).coerceAtLeast(1f)
+                val srcMb = (probed.sizeBytes / 1_000_000f).coerceAtLeast(1f)
                 targetMb = (srcMb * 0.5f).coerceIn(1f, srcMb)
             }
         }
@@ -180,7 +180,7 @@ fun CompressScreen(
             )
             CompressTargetMode.TARGET_MB -> NativeCore.solveCompressorBitrate(
                 durationMs = info.durationMs,
-                targetBytes = (targetMb * 1024f * 1024f).toLong(),
+                targetBytes = (targetMb * 1_000_000f).toLong(),
                 audioBps = effectiveAudioBps,
                 width = outW,
                 height = outH,
@@ -349,7 +349,7 @@ fun CompressScreen(
                         }
 
                         if (targetMode == CompressTargetMode.TARGET_MB) {
-                            val maxMb = (info.sizeBytes / (1024f * 1024f)).coerceAtLeast(2f)
+                            val maxMb = (info.sizeBytes / 1_000_000f).coerceAtLeast(2f)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -359,7 +359,7 @@ fun CompressScreen(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 LtrText(
-                                    text = formatMb((targetMb * 1024f * 1024f).toLong()),
+                                    text = formatMb((targetMb * 1_000_000f).toLong()),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary
                                 )

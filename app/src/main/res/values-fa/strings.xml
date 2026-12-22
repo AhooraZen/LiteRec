@@ -31,6 +31,7 @@
     <string name="status_error">خطا: %1$s</string>
 
     <string name="estimate_mb_per_min">حدود %1$s</string>
+    <string name="estimate_cq_variable">&#x2066;CQ&#x2069; · متغیر</string>
     <string name="estimate_size_short">%1$s</string>
     <string name="encoder_badge">%1$s</string>
     <string name="pill_on">دکمه شناور روشن</string>

@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ahoura.literec.R
 import com.ahoura.literec.config.AudioSource
+import com.ahoura.literec.config.BitrateMode
 import com.ahoura.literec.config.Preset
 import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.config.ResolutionMode
@@ -140,9 +141,14 @@ fun RecordScreen(
     ) {
         // Hero recording card
         item {
+            val estimateBadge = if (config.bitrateMode == BitrateMode.CQ) {
+                stringResource(R.string.estimate_cq_variable)
+            } else {
+                stringResource(R.string.estimate_mb_per_min, formatMbPerMin(estBytesPerMin))
+            }
             HeroRecordCard(
                 recorderState = recorderState,
-                estimateMbPerMin = formatMbPerMin(estBytesPerMin),
+                estimateMbPerMin = estimateBadge,
                 pillEnabled = config.floatingPillEnabled,
                 onStart = onStartRecord,
                 onPause = onPauseRecord,
@@ -450,8 +456,8 @@ private fun HeroRecordCard(
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest
                     ) {
-                        LtrText(
-                            text = stringResource(R.string.estimate_mb_per_min, estimateMbPerMin),
+                        Text(
+                            text = estimateMbPerMin,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)

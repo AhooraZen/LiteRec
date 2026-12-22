@@ -177,7 +177,7 @@ class VideoCompressorEngine {
                 options.customBitrateBps != null && options.customBitrateBps > 0 ->
                     options.customBitrateBps
                 options.targetSizeMb != null && options.targetSizeMb > 0f && info.durationMs > 0L -> {
-                    val targetBytes = (options.targetSizeMb * 1024f * 1024f).toLong()
+                    val targetBytes = (options.targetSizeMb * 1_000_000f).toLong()
                     NativeCore.solveCompressorBitrate(
                         durationMs = info.durationMs,
                         targetBytes = targetBytes,

@@ -137,10 +137,17 @@ object HardwareEncoderSelector {
         if (!safeFallback) {
             format.setInteger(MediaFormat.KEY_BITRATE_MODE, desiredMode)
             if (bitrateMode == BitrateMode.CQ) {
-                // Map target bitrate / pixels to an encoder quality score (0..100) so CQ
-                // acts like desktop constant-quality mode (tiny on still UI, sharp on motion).
+                // Exynos OMX.HEVC maps KEY_QUALITY much more aggressively than AVC, crushing text
+                // into 64x64 CTU blocks at low values (~41 -> 188 kbps). Use separate curves per codec
+                // and cap GOP at 4s in HEVC CQ so low-QP drift does not compound across 10 seconds.
                 val bpp = bitrateBps.toDouble() / (width.toLong() * height.toLong() * fps.coerceAtLeast(1)).coerceAtLeast(1L)
-                val quality = (35.0 + (bpp / 0.12) * 50.0).toInt().coerceIn(35, 88)
+                val quality = when (codec) {
+                    VideoCodec.HEVC -> {
+                        format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, iFrameIntervalSec.coerceIn(1, 4))
+                        (66.0 + (bpp / 0.10) * 26.0).toInt().coerceIn(66, 92)
+                    }
+                    VideoCodec.AVC -> (35.0 + (bpp / 0.12) * 50.0).toInt().coerceIn(35, 88)
+                }
                 format.setInteger(MediaFormat.KEY_QUALITY, quality)
             }
         }

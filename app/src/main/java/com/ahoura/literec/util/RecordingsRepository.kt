@@ -95,10 +95,10 @@ object RecordingsRepository {
 
     fun formatSize(bytes: Long): String {
         return when {
-            bytes < 1024L -> "$bytes B"
-            bytes < 1024L * 1024L -> String.format(Locale.US, "%.1f KB", bytes / 1024.0)
-            bytes < 1024L * 1024L * 1024L -> String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
-            else -> String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+            bytes < 1_000L -> "$bytes B"
+            bytes < 1_000_000L -> String.format(Locale.US, "%.1f KB", bytes / 1_000.0)
+            bytes < 1_000_000_000L -> String.format(Locale.US, "%.1f MB", bytes / 1_000_000.0)
+            else -> String.format(Locale.US, "%.2f GB", bytes / 1_000_000_000.0)
         }
     }
 
