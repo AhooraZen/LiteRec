@@ -745,8 +745,8 @@ private fun PostProcessBannerCard(
                     }
                 }
                 postProcessState.status == PostProcessStatus.COMPLETED -> {
-                    val orig = RecordingsRepository.formatBytes(postProcessState.originalBytes)
-                    val out = RecordingsRepository.formatBytes(postProcessState.outputBytes)
+                    val orig = RecordingsRepository.formatSize(postProcessState.originalBytes)
+                    val out = RecordingsRepository.formatSize(postProcessState.outputBytes)
                     val savedPct = if (postProcessState.originalBytes > 0L && postProcessState.outputBytes > 0L) {
                         (((postProcessState.originalBytes - postProcessState.outputBytes) * 100L) /
                             postProcessState.originalBytes).coerceIn(0L, 99L)

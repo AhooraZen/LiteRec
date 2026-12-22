@@ -672,13 +672,6 @@ private fun SettingsSectionCard(
             content()
         }
     }
-
-    activeHelpKey?.let { key ->
-        SettingHelpBottomSheet(
-            key = key,
-            onDismiss = { activeHelpKey = null }
-        )
-    }
 }
 
 @Composable
@@ -826,13 +819,6 @@ private fun InfoRow(label: String, value: String, ltrValue: Boolean = false) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
-
-    activeHelpKey?.let { key ->
-        SettingHelpBottomSheet(
-            key = key,
-            onDismiss = { activeHelpKey = null }
-        )
     }
 }
 
