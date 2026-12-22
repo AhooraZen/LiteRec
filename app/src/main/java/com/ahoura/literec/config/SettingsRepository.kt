@@ -159,6 +159,7 @@ class SettingsRepository(context: Context) {
                 .coerceIn(0.75f, 1.35f),
             rootMode = prefs.getEnum(KEY_ROOT_MODE, defaults.rootMode),
             autoSkipConsent = prefs.getBoolean(KEY_AUTO_SKIP_CONSENT, defaults.autoSkipConsent),
+            gpuBoostDuringRecord = prefs.getBoolean(KEY_GPU_BOOST, defaults.gpuBoostDuringRecord),
             language = prefs.getEnum(KEY_LANGUAGE, defaults.language),
             filenamePrefix = prefs.getString(KEY_FILENAME_PREFIX, defaults.filenamePrefix)
                 ?.takeIf { it.isNotBlank() } ?: defaults.filenamePrefix,
@@ -209,6 +210,7 @@ class SettingsRepository(context: Context) {
             putFloat(KEY_PILL_SCALE, c.floatingPillScale)
             putString(KEY_ROOT_MODE, c.rootMode.name)
             putBoolean(KEY_AUTO_SKIP_CONSENT, c.autoSkipConsent)
+            putBoolean(KEY_GPU_BOOST, c.gpuBoostDuringRecord)
             putString(KEY_LANGUAGE, c.language.name)
             putString(KEY_FILENAME_PREFIX, c.filenamePrefix)
             putInt(KEY_MAX_DURATION_MIN, c.maxDurationMin)
@@ -254,6 +256,7 @@ class SettingsRepository(context: Context) {
         private const val KEY_PILL_SCALE = "floating_pill_scale"
         private const val KEY_ROOT_MODE = "root_mode"
         private const val KEY_AUTO_SKIP_CONSENT = "auto_skip_consent"
+        private const val KEY_GPU_BOOST = "gpu_boost_during_record"
         private const val KEY_LANGUAGE = "language"
         private const val KEY_FILENAME_PREFIX = "filename_prefix"
         private const val KEY_MAX_DURATION_MIN = "max_duration_min"

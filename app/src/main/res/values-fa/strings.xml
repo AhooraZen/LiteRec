@@ -312,5 +312,7 @@
     <string name="help_lang_title">زبان برنامه</string>
     <string name="help_lang_summary">تغییر زبان بین سیستم، انگلیسی و فارسی (راست‌به‌چپ).</string>
     <string name="help_lang_s1">حالت سیستم به‌صورت خودکار از زبان گوشی پیروی می‌کند.</string>
+    <string name="settings_gpu_boost">تقویت حداقل کلاک GPU حین ضبط</string>
+    <string name="settings_gpu_boost_note">کف فرکانس Mali را حین ضبط روی 676 MHz نگه می‌دارد و با پاز/توقف ریست می‌کند (روت)</string>
     <string name="help_lang_s2">اعداد، رزولوشن و بیت‌ریت‌ها همیشه تمیز و چپ‌به‌راست نمایش داده می‌شوند.</string>
 </resources>

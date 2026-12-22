@@ -87,6 +87,7 @@ class RecorderService : Service() {
     private lateinit var settings: SettingsRepository
     private var screenOffReceiverRegistered = false
     private var touchesEnabledByUs = false
+    private var gpuBoostEnabledByUs = false
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -259,6 +260,11 @@ class RecorderService : Service() {
             if (cfg.floatingPillEnabled) {
                 pillController?.show(cfg.floatingPillOpacity, cfg.floatingPillScale)
             }
+            if (cfg.gpuBoostDuringRecord && cfg.rootMode == RootMode.ROOT) {
+                serviceScope.launch {
+                    if (RootHelper.setGpuMinClock(true)) gpuBoostEnabledByUs = true
+                }
+            }
         }.onFailure { err ->
             engine = null
             _state.value = RecorderState(status = RecorderStatus.IDLE, lastError = err.message)
@@ -273,6 +279,10 @@ class RecorderService : Service() {
         _state.value = cur.copy(status = RecorderStatus.PAUSED)
         pillController?.updateState(cur.elapsedMs, paused = true)
         updateNotification(RecorderStatus.PAUSED, cur.elapsedMs)
+        if (gpuBoostEnabledByUs) {
+            gpuBoostEnabledByUs = false
+            serviceScope.launch { RootHelper.setGpuMinClock(false) }
+        }
     }
 
     private fun resumeRecording() {
@@ -282,6 +292,12 @@ class RecorderService : Service() {
         _state.value = cur.copy(status = RecorderStatus.RECORDING)
         pillController?.updateState(cur.elapsedMs, paused = false)
         updateNotification(RecorderStatus.RECORDING, cur.elapsedMs)
+        val cfg = settings.config.value
+        if (cfg.gpuBoostDuringRecord && cfg.rootMode == RootMode.ROOT) {
+            serviceScope.launch {
+                if (RootHelper.setGpuMinClock(true)) gpuBoostEnabledByUs = true
+            }
+        }
     }
 
     private fun stopRecording() {
@@ -302,6 +318,10 @@ class RecorderService : Service() {
             if (touchesEnabledByUs) {
                 RootHelper.setShowTouches(false)
                 touchesEnabledByUs = false
+            }
+            if (gpuBoostEnabledByUs) {
+                RootHelper.setGpuMinClock(false)
+                gpuBoostEnabledByUs = false
             }
             val askUri = if (saved != null && cfg.postProcessMode == PostProcessMode.ASK) saved else null
             _state.value = RecorderState(
@@ -508,6 +528,10 @@ class RecorderService : Service() {
 
     override fun onDestroy() {
         pillController?.hide()
+        if (gpuBoostEnabledByUs) {
+            gpuBoostEnabledByUs = false
+            kotlinx.coroutines.runBlocking { RootHelper.setGpuMinClock(false) }
+        }
         if (screenOffReceiverRegistered) {
             runCatching { unregisterReceiver(screenOffReceiver) }
             screenOffReceiverRegistered = false

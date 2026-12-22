@@ -81,6 +81,7 @@ data class RecordConfig(
     val floatingPillScale: Float = 1.0f,
     val rootMode: RootMode = RootMode.UNKNOWN,
     val autoSkipConsent: Boolean = true,
+    val gpuBoostDuringRecord: Boolean = false,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val filenamePrefix: String = "LiteRec",
     val maxDurationMin: Int = 0,

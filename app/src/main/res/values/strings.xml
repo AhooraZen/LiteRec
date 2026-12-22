@@ -312,5 +312,7 @@
     <string name="help_lang_title">App language</string>
     <string name="help_lang_summary">Switches LiteRec between System, English, and Persian (RTL).</string>
     <string name="help_lang_s1">System follows your phone language automatically.</string>
+    <string name="settings_gpu_boost">Boost GPU min-clock while recording</string>
+    <string name="settings_gpu_boost_note">Locks Mali floor to 676 MHz during record and resets on pause/stop (Root)</string>
     <string name="help_lang_s2">Numbers, bitrates, and resolutions always stay cleanly left-to-right.</string>
 </resources>

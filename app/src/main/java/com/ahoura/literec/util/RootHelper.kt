@@ -57,6 +57,12 @@ object RootHelper {
         return execRoot("settings put system show_touches $value").isSuccess
     }
 
+    suspend fun setGpuMinClock(enabled: Boolean, minFreqKhz: Int = 676_000): Boolean {
+        val value = if (enabled) minFreqKhz.coerceIn(343_000, 845_000).toString() else "-1"
+        val cmd = """for f in /sys/devices/platform/*.mali/dvfs_min_lock; do [ -w "${'$'}f" ] && echo $value > "${'$'}f"; done"""
+        return execRoot(cmd).isSuccess
+    }
+
     suspend fun grantProjectMedia(packageName: String): Boolean {
         return execRoot("appops set $packageName PROJECT_MEDIA allow").isSuccess
     }

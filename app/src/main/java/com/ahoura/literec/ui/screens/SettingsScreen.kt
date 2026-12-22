@@ -470,7 +470,11 @@ fun SettingsScreen(
                         selected = config.rootMode == RootMode.STANDARD,
                         onClick = {
                             onUpdateConfig {
-                                it.copy(rootMode = RootMode.STANDARD, showTouches = false)
+                                it.copy(
+                                    rootMode = RootMode.STANDARD,
+                                    showTouches = false,
+                                    gpuBoostDuringRecord = false
+                                )
                             }
                         },
                         label = { Text(stringResource(R.string.mode_standard_title)) }
@@ -484,6 +488,13 @@ fun SettingsScreen(
                         checked = config.autoSkipConsent,
                         onCheckedChange = { checked -> onUpdateConfig { it.copy(autoSkipConsent = checked) } },
                         onHelpClick = { activeHelpKey = SettingHelpKey.AUTO_SKIP_CONSENT }
+                    )
+                    SectionDivider()
+                    SwitchSettingRow(
+                        label = stringResource(R.string.settings_gpu_boost),
+                        subtitle = stringResource(R.string.settings_gpu_boost_note),
+                        checked = config.gpuBoostDuringRecord,
+                        onCheckedChange = { checked -> onUpdateConfig { it.copy(gpuBoostDuringRecord = checked) } }
                     )
                 }
 
