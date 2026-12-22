@@ -66,13 +66,14 @@ jobs:
         run: cargo test --manifest-path rust/Cargo.toml
 
       - name: Build Rust JNI library for Android
+        working-directory: rust
         run: |
-          mkdir -p app/src/main/jniLibs
+          mkdir -p ../app/src/main/jniLibs
           cargo ndk \
             -t arm64-v8a \
             -t armeabi-v7a \
-            -o app/src/main/jniLibs \
-            build --release --manifest-path rust/Cargo.toml
+            -o ../app/src/main/jniLibs \
+            build --release
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
