@@ -63,6 +63,40 @@ object RootHelper {
         return execRoot(cmd).isSuccess
     }
 
+    suspend fun boostCpuMaxFreqs(
+        targetP0Khz: Int = 1_586_000,
+        targetP6Khz: Int = 1_768_000
+    ): Pair<Int, Int>? {
+        val readCmd = """
+            cat /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq \
+                /sys/devices/system/cpu/cpufreq/policy0/cpuinfo_max_freq \
+                /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq \
+                /sys/devices/system/cpu/cpufreq/policy6/cpuinfo_max_freq
+        """.trimIndent()
+        val vals = execRoot(readCmd).getOrNull()
+            ?.lines()?.mapNotNull { it.trim().toIntOrNull() }
+            ?: return null
+        if (vals.size < 4) return null
+        val (cur0, hwMax0, cur6, hwMax6) = vals
+        val next0 = maxOf(cur0, minOf(targetP0Khz, hwMax0))
+        val next6 = maxOf(cur6, minOf(targetP6Khz, hwMax6))
+        if (next0 == cur0 && next6 == cur6) return null
+        val writeCmd = """
+            [ -w /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq ] && echo $next0 > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
+            [ -w /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq ] && echo $next6 > /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq
+        """.trimIndent()
+        return if (execRoot(writeCmd).isSuccess) cur0 to cur6 else null
+    }
+
+    suspend fun restoreCpuMaxFreqs(saved: Pair<Int, Int>): Boolean {
+        val (p0, p6) = saved
+        val cmd = """
+            [ -w /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq ] && echo $p0 > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
+            [ -w /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq ] && echo $p6 > /sys/devices/system/cpu/cpufreq/policy6/scaling_max_freq
+        """.trimIndent()
+        return execRoot(cmd).isSuccess
+    }
+
     suspend fun grantProjectMedia(packageName: String): Boolean {
         return execRoot("appops set $packageName PROJECT_MEDIA allow").isSuccess
     }

@@ -90,6 +90,7 @@ class RecorderService : Service() {
     private var screenOffReceiverRegistered = false
     private var touchesEnabledByUs = false
     private var gpuBoostEnabledByUs = false
+    private var savedCpuMaxFreqs: Pair<Int, Int>? = null
 
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -265,6 +266,7 @@ class RecorderService : Service() {
             if (cfg.gpuBoostDuringRecord && cfg.rootMode == RootMode.ROOT) {
                 serviceScope.launch {
                     if (RootHelper.setGpuMinClock(true)) gpuBoostEnabledByUs = true
+                    if (savedCpuMaxFreqs == null) savedCpuMaxFreqs = RootHelper.boostCpuMaxFreqs()
                 }
             }
         }.onFailure { err ->
@@ -281,9 +283,15 @@ class RecorderService : Service() {
         _state.value = cur.copy(status = RecorderStatus.PAUSED)
         pillController?.updateState(cur.elapsedMs, paused = true)
         updateNotification(RecorderStatus.PAUSED, cur.elapsedMs)
-        if (gpuBoostEnabledByUs) {
+        if (gpuBoostEnabledByUs || savedCpuMaxFreqs != null) {
+            val gpuWasOn = gpuBoostEnabledByUs
+            val cpuOrig = savedCpuMaxFreqs
             gpuBoostEnabledByUs = false
-            serviceScope.launch { RootHelper.setGpuMinClock(false) }
+            savedCpuMaxFreqs = null
+            serviceScope.launch {
+                if (gpuWasOn) RootHelper.setGpuMinClock(false)
+                if (cpuOrig != null) RootHelper.restoreCpuMaxFreqs(cpuOrig)
+            }
         }
     }
 
@@ -324,6 +332,10 @@ class RecorderService : Service() {
             if (gpuBoostEnabledByUs) {
                 RootHelper.setGpuMinClock(false)
                 gpuBoostEnabledByUs = false
+            }
+            savedCpuMaxFreqs?.let { orig ->
+                RootHelper.restoreCpuMaxFreqs(orig)
+                savedCpuMaxFreqs = null
             }
             val targetShort = DisplayInfoHelper.targetShortSide(cfg.resolutionMode)
             val shouldScaleAfterStop = saved != null && cfg.recordNativeThenScale && targetShort != null
@@ -581,9 +593,15 @@ class RecorderService : Service() {
 
     override fun onDestroy() {
         pillController?.hide()
-        if (gpuBoostEnabledByUs) {
+        if (gpuBoostEnabledByUs || savedCpuMaxFreqs != null) {
+            val gpuWasOn = gpuBoostEnabledByUs
+            val cpuOrig = savedCpuMaxFreqs
             gpuBoostEnabledByUs = false
-            kotlinx.coroutines.runBlocking { RootHelper.setGpuMinClock(false) }
+            savedCpuMaxFreqs = null
+            kotlinx.coroutines.runBlocking {
+                if (gpuWasOn) RootHelper.setGpuMinClock(false)
+                if (cpuOrig != null) RootHelper.restoreCpuMaxFreqs(cpuOrig)
+            }
         }
         if (screenOffReceiverRegistered) {
             runCatching { unregisterReceiver(screenOffReceiver) }
