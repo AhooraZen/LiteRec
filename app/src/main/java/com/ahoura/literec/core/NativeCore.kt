@@ -66,10 +66,10 @@ object NativeCore {
         val safeFps = fps.coerceIn(1, 240).toDouble()
 
         val baseBpp = when (qualityLevel.coerceIn(0, 3)) {
-            0 -> 0.035
-            1 -> 0.060
-            2 -> 0.090
-            else -> 0.130
+            0 -> 0.022
+            1 -> 0.038
+            2 -> 0.062
+            else -> 0.095
         }
         val codecFactor = if (codecId == 0) HEVC_EFFICIENCY_FACTOR else 1.0
         val fpsScale = (safeFps / 30.0).pow(0.75)

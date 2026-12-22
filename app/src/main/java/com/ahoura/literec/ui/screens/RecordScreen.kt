@@ -118,6 +118,7 @@ fun RecordScreen(
     onCycleFps: () -> Unit,
     onTogglePill: () -> Unit,
     onPlayRecording: (RecordingItem) -> Unit,
+    onPlayUri: (Uri) -> Unit,
     onShareRecording: (RecordingItem) -> Unit,
     onDeleteRecording: (RecordingItem) -> Unit,
     onSendToCompressor: (RecordingItem) -> Unit,
@@ -170,10 +171,7 @@ fun RecordScreen(
                     onShrinkNow = { uri -> onStartPostProcess(uri) },
                     onCancel = onCancelPostProcess,
                     onDismiss = onDismissPostProcess,
-                    onPlayOutput = { uri ->
-                        val match = recordings.firstOrNull { it.uri == uri }
-                        if (match != null) onPlayRecording(match)
-                    }
+                    onPlayOutput = { uri -> onPlayUri(uri) }
                 )
             }
         }

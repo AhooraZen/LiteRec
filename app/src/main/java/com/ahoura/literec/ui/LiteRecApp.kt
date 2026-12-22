@@ -148,6 +148,7 @@ fun LiteRecApp(
                 onCycleFps = onCycleFps,
                 onTogglePill = onTogglePill,
                 onPlayRecording = onPlayRecording,
+                onPlayUri = onPlayUri,
                 onShareRecording = onShareRecording,
                 onDeleteRecording = onDeleteRecording,
                 onSendToCompressor = { item ->

@@ -82,18 +82,17 @@ class FloatingPillController(
     fun updateState(elapsedMs: Long, paused: Boolean) {
         mainHandler.post {
             if (rootView == null) return@post
-            timerView?.text = RecordingsRepository.formatDuration(elapsedMs)
+            val nextText = RecordingsRepository.formatDuration(elapsedMs)
+            if (timerView?.text?.toString() != nextText) {
+                timerView?.text = nextText
+            }
             if (isPaused != paused) {
                 isPaused = paused
                 pauseButton?.setImageResource(
                     if (paused) R.drawable.ic_pill_resume else R.drawable.ic_pill_pause
                 )
-                if (paused) {
-                    pulseAnimator?.pause()
-                    dotView?.alpha = 0.45f
-                } else {
-                    pulseAnimator?.resume()
-                }
+                // Static alpha swap avoids continuous 60fps SurfaceFlinger client composition.
+                dotView?.alpha = if (paused) 0.4f else 1.0f
             }
         }
     }
@@ -125,7 +124,7 @@ class FloatingPillController(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = bg
-            elevation = dp(8).toFloat()
+            // Avoid elevation shadow pass on translucent overlay (costly GPU blur on Exynos Mali).
             setPadding(dp(12), dp(6), dp(8), dp(6))
             layoutDirection = View.LAYOUT_DIRECTION_LTR
         }
@@ -197,14 +196,11 @@ class FloatingPillController(
     }
 
     private fun startPulse() {
-        val dot = dotView ?: return
+        // Intentionally static dot: continuous ObjectAnimator on TYPE_APPLICATION_OVERLAY
+        // forces SurfaceFlinger GPU client composition on every vsync and lags low/mid SoCs.
         pulseAnimator?.cancel()
-        pulseAnimator = ObjectAnimator.ofFloat(dot, View.ALPHA, 1f, 0.35f).apply {
-            duration = 750L
-            repeatMode = ValueAnimator.REVERSE
-            repeatCount = ValueAnimator.INFINITE
-            start()
-        }
+        pulseAnimator = null
+        dotView?.alpha = if (isPaused) 0.4f else 1.0f
     }
 
     @SuppressLint("ClickableViewAccessibility")

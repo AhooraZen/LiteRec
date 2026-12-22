@@ -75,10 +75,10 @@ pub fn estimate_bitrate_bps(
     let safe_fps = f64::from(fps.clamp(1, 240));
 
     let base_bpp = match quality_level.clamp(0, 3) {
-        0 => 0.035,
-        1 => 0.060,
-        2 => 0.090,
-        _ => 0.130,
+        0 => 0.022,
+        1 => 0.038,
+        2 => 0.062,
+        _ => 0.095,
     };
     let codec_factor = if codec_id == 0 {
         HEVC_EFFICIENCY_FACTOR

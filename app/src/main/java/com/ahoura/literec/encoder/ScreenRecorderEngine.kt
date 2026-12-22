@@ -13,8 +13,10 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.provider.MediaStore
 import android.view.Surface
+import kotlin.concurrent.thread
 import com.ahoura.literec.config.AudioSource
 import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.util.DisplayInfoHelper
@@ -140,6 +142,7 @@ class ScreenRecorderEngine(
 ) {
     private var handlerThread: HandlerThread? = null
     private var handler: Handler? = null
+    private var drainThread: Thread? = null
     private var videoEncoder: MediaCodec? = null
     private var inputSurface: Surface? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -236,7 +239,10 @@ class ScreenRecorderEngine(
         pausedTotalUs.set(0L)
         firstPtsUs = -1L
 
-        h.post { drainVideoLoop() }
+        drainThread = thread(name = "LiteRec-Drain", isDaemon = true) {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            drainVideoLoop()
+        }
         h.postDelayed(statsRunnable, 500L)
         uri
     }.onFailure {
@@ -285,6 +291,8 @@ class ScreenRecorderEngine(
         if (!running.get() || paused.get()) return
         paused.set(true)
         pausedStartNs.set(System.nanoTime())
+        // Detach virtual display surface so GPU and HW encoder go completely idle while paused.
+        runCatching { virtualDisplay?.setSurface(null) }
     }
 
     fun resume() {
@@ -294,6 +302,9 @@ class ScreenRecorderEngine(
             pausedTotalUs.addAndGet((System.nanoTime() - ps) / 1000L)
         }
         paused.set(false)
+        inputSurface?.let { s ->
+            runCatching { virtualDisplay?.setSurface(s) }
+        }
     }
 
     fun stop(): Uri? {
@@ -303,6 +314,12 @@ class ScreenRecorderEngine(
         // Stop audio first so it sends EOS cleanly.
         audioEngine?.stop()
         audioEngine = null
+
+        runCatching { drainThread?.join(1500) }
+        drainThread = null
+
+        // Re-attach input surface before signalling EOS in case user stopped while paused.
+        inputSurface?.let { s -> runCatching { virtualDisplay?.setSurface(s) } }
 
         val codec = videoEncoder
         if (codec != null) {

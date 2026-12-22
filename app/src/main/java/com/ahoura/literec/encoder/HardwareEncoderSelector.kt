@@ -151,7 +151,7 @@ object HardwareEncoderSelector {
                             pickAvcLevel(width, height, fps)
                         )
                     }
-                    // Screen recordings contain sharp static text; lower temporal jitter and prefer VBR.
+                    // Ultra-optimized H.264: High Profile + max complexity + VBR + long GOP.
                     format.setInteger(MediaFormat.KEY_OPERATING_RATE, fps)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                         format.setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
@@ -179,9 +179,10 @@ object HardwareEncoderSelector {
                     format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 1)
                 }
             } else {
-                // Live recording: keep MFC realtime priority and avoid re-encoding static frames at full FPS.
+                // Live recording: realtime priority + 500ms static-frame floor so static UI
+                // consumes near-zero MFC cycles and far fewer bits.
                 format.setInteger(MediaFormat.KEY_PRIORITY, 0)
-                format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 250_000L)
+                format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 500_000L)
             }
         }
 
