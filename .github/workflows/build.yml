@@ -81,7 +81,18 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Build release APK
-        run: gradle assembleRelease --no-daemon --stacktrace
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/literec-release.jks"
+            export KEYSTORE_PATH="$RUNNER_TEMP/literec-release.jks"
+          fi
+          gradle assembleRelease --no-daemon --stacktrace
+          rm -f "$RUNNER_TEMP/literec-release.jks"
 
       - name: Copy APK artifact
         run: |

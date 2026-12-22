@@ -104,7 +104,7 @@ class RecorderService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        settings = SettingsRepository(this)
+        settings = SettingsRepository.getInstance(this)
         ensureNotificationChannel()
         pillController = FloatingPillController(this, object : FloatingPillController.Listener {
             override fun onPauseResumeClicked() {

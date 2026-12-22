@@ -29,3 +29,4 @@ app/src/main/jniLibs/
 # OS files
 .DS_Store
 Thumbs.db
+dist/

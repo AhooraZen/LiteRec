@@ -20,16 +20,24 @@ class SettingsRepository(context: Context) {
     fun update(transform: (RecordConfig) -> RecordConfig) {
         val updated = transform(_config.value)
         save(updated)
+        if (updated.preset == Preset.CUSTOM) {
+            saveCustomSnapshot(updated)
+        }
         _config.value = updated
     }
 
     fun applyPreset(preset: Preset, context: Context = appContext) {
         if (preset == Preset.CUSTOM) {
-            update { it.copy(preset = Preset.CUSTOM) }
+            val restored = loadCustomSnapshot(_config.value)
+            save(restored)
+            _config.value = restored
             return
         }
 
         val current = _config.value
+        if (current.preset == Preset.CUSTOM) {
+            saveCustomSnapshot(current)
+        }
         val resMode = when (preset) {
             Preset.ULTRA_SAVER -> ResolutionMode.P540
             Preset.BALANCED -> ResolutionMode.OVERRIDE
@@ -73,6 +81,29 @@ class SettingsRepository(context: Context) {
                 iFrameIntervalSec = iFrameSec
             )
         }
+    }
+
+    private fun saveCustomSnapshot(c: RecordConfig) {
+        prefs.edit()
+            .putString(KEY_CUSTOM_RES_MODE, c.resolutionMode.name)
+            .putInt(KEY_CUSTOM_FPS, c.fps)
+            .putString(KEY_CUSTOM_BITRATE_MODE, c.bitrateMode.name)
+            .putInt(KEY_CUSTOM_VIDEO_BITRATE, c.videoBitrateBps)
+            .putInt(KEY_CUSTOM_IFRAME_SEC, c.iFrameIntervalSec)
+            .apply()
+    }
+
+    private fun loadCustomSnapshot(base: RecordConfig): RecordConfig {
+        return base.copy(
+            preset = Preset.CUSTOM,
+            resolutionMode = prefs.getEnum(KEY_CUSTOM_RES_MODE, base.resolutionMode),
+            fps = prefs.getInt(KEY_CUSTOM_FPS, base.fps).coerceIn(15, 120),
+            bitrateMode = prefs.getEnum(KEY_CUSTOM_BITRATE_MODE, base.bitrateMode),
+            videoBitrateBps = prefs.getInt(KEY_CUSTOM_VIDEO_BITRATE, base.videoBitrateBps)
+                .coerceIn(400_000, 30_000_000),
+            iFrameIntervalSec = prefs.getInt(KEY_CUSTOM_IFRAME_SEC, base.iFrameIntervalSec)
+                .coerceIn(1, 30)
+        )
     }
 
     private fun load(): RecordConfig {
@@ -168,7 +199,7 @@ class SettingsRepository(context: Context) {
             putInt(KEY_PP_FPS, c.postProcessFps)
             putString(KEY_PP_AUDIO_MODE, c.postProcessAudioMode.name)
             putBoolean(KEY_PP_DELETE_ORIG, c.postProcessDeleteOriginal)
-            apply()
+            commit()
         }
     }
 
@@ -213,5 +244,19 @@ class SettingsRepository(context: Context) {
         private const val KEY_PP_FPS = "post_process_fps"
         private const val KEY_PP_AUDIO_MODE = "post_process_audio_mode"
         private const val KEY_PP_DELETE_ORIG = "post_process_delete_original"
+        private const val KEY_CUSTOM_RES_MODE = "custom_res_mode"
+        private const val KEY_CUSTOM_FPS = "custom_fps"
+        private const val KEY_CUSTOM_BITRATE_MODE = "custom_bitrate_mode"
+        private const val KEY_CUSTOM_VIDEO_BITRATE = "custom_video_bitrate_bps"
+        private const val KEY_CUSTOM_IFRAME_SEC = "custom_iframe_sec"
+
+        @Volatile
+        private var instance: SettingsRepository? = null
+
+        fun getInstance(context: Context): SettingsRepository {
+            return instance ?: synchronized(this) {
+                instance ?: SettingsRepository(context.applicationContext).also { instance = it }
+            }
+        }
     }
 }

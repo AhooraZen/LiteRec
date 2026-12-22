@@ -87,14 +87,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        val lang = SettingsRepository(newBase).config.value.language
+        val lang = SettingsRepository.getInstance(newBase).config.value.language
         super.attachBaseContext(LocaleHelper.wrapContext(newBase, lang))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        settings = SettingsRepository(this)
+        settings = SettingsRepository.getInstance(this)
         overlayPermissionState.value = Settings.canDrawOverlays(this)
         refreshRecordings()
 
@@ -127,10 +127,8 @@ class MainActivity : AppCompatActivity() {
                     onResumeRecord = { sendServiceAction(RecorderService.ACTION_RESUME) },
                     onStopRecord = { sendServiceAction(RecorderService.ACTION_STOP) },
                     onSelectCodec = { codec ->
+                        // Only switch codec; never overwrite user's resolution, FPS, GOP, or bitrate.
                         settings.update { it.copy(codec = codec) }
-                        if (config.preset != Preset.CUSTOM) {
-                            settings.applyPreset(config.preset, this)
-                        }
                     },
                     onSelectPreset = { preset -> settings.applyPreset(preset, this) },
                     onCycleAudio = {
