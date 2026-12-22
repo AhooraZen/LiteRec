@@ -111,7 +111,8 @@ object HardwareEncoderSelector {
         bitrateBps: Int,
         bitrateMode: BitrateMode,
         iFrameIntervalSec: Int,
-        safeFallback: Boolean = false
+        safeFallback: Boolean = false,
+        isOfflinePostProcess: Boolean = false
     ): MediaFormat {
         val format = MediaFormat.createVideoFormat(codec.mimeType, width, height)
         format.setInteger(
@@ -170,8 +171,18 @@ object HardwareEncoderSelector {
                     }
                 }
             }
-            format.setInteger(MediaFormat.KEY_PRIORITY, 0)
-            format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / fps.coerceAtLeast(15))
+            if (isOfflinePostProcess) {
+                // Offline compression prioritizes bits-per-quality over realtime latency.
+                format.setInteger(MediaFormat.KEY_PRIORITY, 1)
+                format.setInteger(MediaFormat.KEY_COMPLEXITY, 2)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    format.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 1)
+                }
+            } else {
+                // Live recording: keep MFC realtime priority and avoid re-encoding static frames at full FPS.
+                format.setInteger(MediaFormat.KEY_PRIORITY, 0)
+                format.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 250_000L)
+            }
         }
 
         return format

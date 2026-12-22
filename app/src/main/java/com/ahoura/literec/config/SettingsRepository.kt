@@ -118,7 +118,17 @@ class SettingsRepository(context: Context) {
             compressorDefaultAudioMode = prefs.getEnum(
                 KEY_COMP_DEFAULT_AUDIO_MODE,
                 defaults.compressorDefaultAudioMode
-            )
+            ),
+            postProcessMode = prefs.getEnum(KEY_PP_MODE, defaults.postProcessMode),
+            postProcessCodec = prefs.getEnum(KEY_PP_CODEC, defaults.postProcessCodec),
+            postProcessTargetPercent = prefs.getInt(KEY_PP_TARGET_PERCENT, defaults.postProcessTargetPercent)
+                .coerceIn(15, 85),
+            postProcessScale = prefs.getFloat(KEY_PP_SCALE, defaults.postProcessScale)
+                .coerceIn(0.4f, 1.0f),
+            postProcessFps = prefs.getInt(KEY_PP_FPS, defaults.postProcessFps)
+                .coerceIn(0, 60),
+            postProcessAudioMode = prefs.getEnum(KEY_PP_AUDIO_MODE, defaults.postProcessAudioMode),
+            postProcessDeleteOriginal = prefs.getBoolean(KEY_PP_DELETE_ORIG, defaults.postProcessDeleteOriginal)
         )
     }
 
@@ -151,6 +161,13 @@ class SettingsRepository(context: Context) {
             putInt(KEY_MAX_SIZE_MB, c.maxSizeMb)
             putString(KEY_COMP_DEFAULT_CODEC, c.compressorDefaultCodec.name)
             putString(KEY_COMP_DEFAULT_AUDIO_MODE, c.compressorDefaultAudioMode.name)
+            putString(KEY_PP_MODE, c.postProcessMode.name)
+            putString(KEY_PP_CODEC, c.postProcessCodec.name)
+            putInt(KEY_PP_TARGET_PERCENT, c.postProcessTargetPercent)
+            putFloat(KEY_PP_SCALE, c.postProcessScale)
+            putInt(KEY_PP_FPS, c.postProcessFps)
+            putString(KEY_PP_AUDIO_MODE, c.postProcessAudioMode.name)
+            putBoolean(KEY_PP_DELETE_ORIG, c.postProcessDeleteOriginal)
             apply()
         }
     }
@@ -189,5 +206,12 @@ class SettingsRepository(context: Context) {
         private const val KEY_MAX_SIZE_MB = "max_size_mb"
         private const val KEY_COMP_DEFAULT_CODEC = "compressor_default_codec"
         private const val KEY_COMP_DEFAULT_AUDIO_MODE = "compressor_default_audio_mode"
+        private const val KEY_PP_MODE = "post_process_mode"
+        private const val KEY_PP_CODEC = "post_process_codec"
+        private const val KEY_PP_TARGET_PERCENT = "post_process_target_percent"
+        private const val KEY_PP_SCALE = "post_process_scale"
+        private const val KEY_PP_FPS = "post_process_fps"
+        private const val KEY_PP_AUDIO_MODE = "post_process_audio_mode"
+        private const val KEY_PP_DELETE_ORIG = "post_process_delete_original"
     }
 }

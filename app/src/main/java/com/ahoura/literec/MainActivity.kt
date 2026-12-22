@@ -101,11 +101,15 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val config by settings.config.collectAsState()
             val recorderState by RecorderService.state.collectAsState()
+            val postProcessState by RecorderService.postProcessState.collectAsState()
             var recordings by remember { recordingsState }
             var hasOverlay by remember { overlayPermissionState }
 
-            LaunchedEffect(recorderState.status, recorderState.lastSavedUri) {
+            LaunchedEffect(recorderState.status, recorderState.lastSavedUri, postProcessState.status) {
                 if (recorderState.status == RecorderStatus.IDLE && recorderState.lastSavedUri != null) {
+                    refreshRecordings()
+                }
+                if (postProcessState.status == com.ahoura.literec.service.PostProcessStatus.COMPLETED) {
                     refreshRecordings()
                 }
             }
@@ -114,6 +118,7 @@ class MainActivity : AppCompatActivity() {
                 LiteRecApp(
                     config = config,
                     recorderState = recorderState,
+                    postProcessState = postProcessState,
                     recordings = recordings,
                     hasOverlayPermission = hasOverlay,
                     snackbarHostState = snackbarHostState,
@@ -167,7 +172,16 @@ class MainActivity : AppCompatActivity() {
                             refreshRecordings()
                         }
                     },
-                    onRefreshRecordings = { refreshRecordings() }
+                    onRefreshRecordings = { refreshRecordings() },
+                    onStartPostProcess = { uri ->
+                        val intent = Intent(this, RecorderService::class.java).apply {
+                            action = RecorderService.ACTION_POST_PROCESS_URI
+                            putExtra(RecorderService.EXTRA_SOURCE_URI, uri.toString())
+                        }
+                        ContextCompat.startForegroundService(this, intent)
+                    },
+                    onCancelPostProcess = { sendServiceAction(RecorderService.ACTION_CANCEL_POST_PROCESS) },
+                    onDismissPostProcess = { sendServiceAction(RecorderService.ACTION_DISMISS_POST_PROCESS) }
                 )
             }
         }

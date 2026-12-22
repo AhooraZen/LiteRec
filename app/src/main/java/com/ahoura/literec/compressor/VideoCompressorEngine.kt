@@ -421,7 +421,8 @@ class VideoCompressorEngine {
             bitrateBps = bitrateBps,
             bitrateMode = BitrateMode.VBR,
             iFrameIntervalSec = iFrameIntervalSec,
-            safeFallback = false
+            safeFallback = false,
+            isOfflinePostProcess = true
         )
         return try {
             enc.configure(tuned, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)

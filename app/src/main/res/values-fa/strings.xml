@@ -177,4 +177,140 @@
     <string name="permission_overlay_needed">برای نمایش دکمه شناور اجازه نمایش روی برنامه‌ها را فعال کنید</string>
     <string name="no_app_to_play">برنامه‌ای برای پخش ویدیو پیدا نشد</string>
     <string name="error_no_projection">اجازه ضبط صفحه لغو شد</string>
+
+    <!-- Post-processing -->
+    <string name="pp_title">پس‌پردازش (سبک‌سازی خودکار)</string>
+    <string name="pp_mode_label">حالت اجرا</string>
+    <string name="pp_mode_off">خاموش</string>
+    <string name="pp_mode_ask">پرسیدن بعد از توقف</string>
+    <string name="pp_mode_auto">خودکار بعد از توقف</string>
+    <string name="pp_target_percent">حجم هدف</string>
+    <string name="pp_delete_original">حذف فایل خام بعد از فشرده‌سازی</string>
+    <string name="pp_delete_original_note">فقط وقتی فایل جدید سالم و کم‌حجم‌تر باشد حذف می‌شود</string>
+    <string name="pp_notif_title">در حال سبک‌سازی ویدیو…</string>
+    <string name="pp_prompt_title">ضبط ذخیره شد</string>
+    <string name="pp_prompt_desc">همین الان با پردازش سخت‌افزاری سبک و کم‌حجم شود؟</string>
+    <string name="pp_shrink_now">الان سبک کن</string>
+    <string name="pp_dismiss">بعداً</string>
+    <string name="pp_running_title">در حال پس‌پردازش ویدیو…</string>
+    <string name="pp_done_title">پس‌پردازش تمام شد</string>
+    <string name="pp_failed_title">پس‌پردازش ناموفق بود</string>
+
+    <!-- Inline Help Sheet -->
+    <string name="help_cd">راهنما</string>
+    <string name="help_steps_title">راهنمای قدم به قدم</string>
+    <string name="help_visual_tip_tag">نکته تصویری</string>
+
+    <string name="help_codec_title">کدک ویدیو (H.265 یا H.264)</string>
+    <string name="help_codec_summary">تعیین می‌کند چیپ سخت‌افزاری گوشی تصویر را با چه استانداردی فشرده کند.</string>
+    <string name="help_codec_s1">H.265 (HEVC) با همان وضوح حدود ۴۵٪ حجم کمتری تولید می‌کند.</string>
+    <string name="help_codec_s2">اگر پلیر قدیمی فایل H.265 را باز نکرد، H.264 (AVC) را انتخاب کن.</string>
+    <string name="help_codec_s3">هر دو روی انکودر سخت‌افزاری MFC/GPU اجرا می‌شوند و CPU را درگیر نمی‌کنند.</string>
+
+    <string name="help_bmode_title">حالت بیت‌ریت</string>
+    <string name="help_bmode_summary">روش تقسیم حجم داده بین صفحه‌های ثابت و حرکت‌های سریع را مشخص می‌کند.</string>
+    <string name="help_bmode_s1">VBR روی متن و رابط کاربری ثابت حجم را خیلی کم می‌کند.</string>
+    <string name="help_bmode_s2">CBR بیت‌ریت ثابت می‌ماند؛ CQ سعی می‌کند وضوح را یکنواخت نگه دارد.</string>
+
+    <string name="help_bitrate_title">بیت‌ریت ویدیو</string>
+    <string name="help_bitrate_summary">سرعت مصرف داده در ثانیه. هرچه بالاتر باشد تصویر حرکتی شارپ‌تر و فایل بزرگ‌تر می‌شود.</string>
+    <string name="help_bitrate_s1">برای اپ‌ها و آموزش، ۱.۵ تا ۳ مگابیت با H.265 کاملاً واضح است.</string>
+    <string name="help_bitrate_s2">برای بازی سریع، ۴ تا ۸ مگابیت بگذار یا از پس‌پردازش بعدی استفاده کن.</string>
+
+    <string name="help_gop_title">فاصله کی‌فریم (GOP)</string>
+    <string name="help_gop_summary">فاصله زمانی بر حسب ثانیه بین دو فریم کامل (I-Frame).</string>
+    <string name="help_gop_s1">عدد بالاتر (۱۰ تا ۱۵ ثانیه) حجم ضبط صفحه‌های ثابت را شدیداً کم می‌کند.</string>
+    <string name="help_gop_s2">عدد کوتاه (۱ تا ۲ ثانیه) جلو/عقب کردن دقیق در ادیت ویدیو را روان‌تر می‌کند.</string>
+    <string name="help_gop_s3">برای استفاده روزمره ۱۰ ثانیه بهترین تعادل است.</string>
+
+    <string name="help_fps_title">نرخ فریم (FPS)</string>
+    <string name="help_fps_summary">تعداد فریم‌هایی که در هر ثانیه ضبط می‌شوند.</string>
+    <string name="help_fps_s1">۲۴ تا ۳۰ فریم کمترین گرما، کمترین مصرف و کوچک‌ترین حجم را دارد.</string>
+    <string name="help_fps_s2">فقط برای بازی یا اسکرول خیلی روان روی ۶۰ فریم بگذار.</string>
+
+    <string name="help_res_title">وضوح تصویر (Resolution)</string>
+    <string name="help_res_summary">ابعاد خروجی ویدیو؛ به‌صورت خودکار با بلاک‌های ۱۶ پیکسلی انکودر تراز می‌شود.</string>
+    <string name="help_res_s1">حالت فعال (Override) بدون فشار اضافه روی GPU دقیقاً با صفحه گوشی یکی است.</string>
+    <string name="help_res_s2">گذاشتن روی 540p یا 720p حجم و داغی را خیلی کم می‌کند.</string>
+
+    <string name="help_audio_title">منبع صدا</string>
+    <string name="help_audio_summary">تعیین می‌کند چه صدایی داخل فایل MP4 ضبط شود.</string>
+    <string name="help_audio_s1">صدای داخلی، صدای بازی و مدیا را تمیز ضبط می‌کند (اندروید ۱۰ به بالا).</string>
+    <string name="help_audio_s2">هر دو، صداها را با هسته Rust و محدودکننده نرم (soft-clip) میکس می‌کند.</string>
+
+    <string name="help_abps_title">بیت‌ریت صدا</string>
+    <string name="help_abps_summary">کیفیت صدای AAC ذخیره‌شده.</string>
+    <string name="help_abps_s1">۶۴ تا ۹۶ کیلوبیت برای مکالمه و آموزش کاملاً کافی است.</string>
+    <string name="help_abps_s2">برای موسیقی و بازی ۱۲۸ یا ۱۹۲ کیلوبیت بهتر است.</string>
+
+    <string name="help_sr_title">نرخ نمونه‌برداری (Sample Rate)</string>
+    <string name="help_sr_summary">تعداد نمونه‌های صوتی در هر ثانیه.</string>
+    <string name="help_sr_s1">۴۸ کیلوهرتز دقیقاً با صدای استاندارد اندروید هم‌خوانی دارد.</string>
+    <string name="help_sr_s2">۴۴.۱ کیلوهرتز برای سازگاری با ابزارهای صوتی قدیمی‌تر مناسب است.</string>
+
+    <string name="help_stereo_title">صدای استریو</string>
+    <string name="help_stereo_summary">ضبط جداگانه کانال چپ و راست.</string>
+    <string name="help_stereo_s1">برای صدای تنها (مونو)، خاموش نگه‌دار تا حجم صدا نصف شود.</string>
+    <string name="help_stereo_s2">برای بازی و ویدیوی موسیقی روشن کن.</string>
+
+    <string name="help_gain_title">تقویت صدا (Gain)</string>
+    <string name="help_gain_summary">تنظیم بلندی صدا قبل از انکود شدن.</string>
+    <string name="help_gain_s1">۱۰۰٪ یعنی بدون هیچ تغییری روی صدای خام.</string>
+    <string name="help_gain_s2">روی مقادیر بالای ۱۰۰٪، هسته Rust جلوی خش‌خش و کلیپ شدن صدا را می‌گیرد.</string>
+
+    <string name="help_pp_title">پس‌پردازش (سبک‌سازی خودکار)</string>
+    <string name="help_pp_summary">اول خیلی سبک و روان ضبط کن، بعدش با انکودر آفلاین سخت‌افزاری فایل را باریک و کم‌حجم کن.</string>
+    <string name="help_pp_s1">خاموش: فقط فایل ضبط‌شده ذخیره می‌شود.</string>
+    <string name="help_pp_s2">پرسیدن: بعد از توقف، دکمه یک‌ضرب «الان سبک کن» نمایش داده می‌شود.</string>
+    <string name="help_pp_s3">خودکار: بلافاصله بعد از توقف در پس‌زمینه با نوار پیشرفت سبک می‌شود.</string>
+
+    <string name="help_pp_target_title">درصد حجم هدف</string>
+    <string name="help_pp_target_summary">تعیین می‌کند حجم فایل نهایی چند درصد فایل خام باشد.</string>
+    <string name="help_pp_target_s1">۳۵ تا ۵۰ درصد متن‌ها را شارپ نگه می‌دارد و حجم را بیش از نصف کم می‌کند.</string>
+    <string name="help_pp_target_s2">۲۰ تا ۳۰ درصد برای ضبط‌های طولانی یا ارسال در تلگرام عالی است.</string>
+
+    <string name="help_pp_del_title">حذف فایل اصلی پس از سبک‌سازی</string>
+    <string name="help_pp_del_summary">فایل سنگین قبلی را بعد از موفقیت فشرده‌سازی پاک می‌کند.</string>
+    <string name="help_pp_del_s1">فقط وقتی فایل جدید سالم و کوچک‌تر باشد نسخه قبلی حذف می‌شود.</string>
+    <string name="help_pp_del_s2">اگر می‌خواهی اول کیفیت هر دو را مقایسه کنی خاموش بگذار.</string>
+
+    <string name="help_pill_title">دکمه شناور</string>
+    <string name="help_pill_summary">کپسول کوچک و قابل جابه‌جایی برای مکث و توقف سریع حین ضبط.</string>
+    <string name="help_pill_s1">می‌توانی به هر گوشه‌ای بکشی؛ نرم به لبه نزدیک می‌چسبد.</string>
+    <string name="help_pill_s2">اگر فقط از نوتیفیکیشن کنترل می‌کنی می‌توانی خاموشش کنی.</string>
+
+    <string name="help_pill_style_title">ظاهر دکمه شناور</string>
+    <string name="help_pill_style_summary">تنظیم شفافیت و اندازه کپسول شناور.</string>
+    <string name="help_pill_style_s1">شفافیت کمتر روی بازی و ویدیو کمتر جلوی دید را می‌گیرد.</string>
+    <string name="help_pill_style_s2">اگر زیاد مکث می‌زنی اندازه را کمی بزرگ‌تر کن.</string>
+
+    <string name="help_countdown_title">شمارش معکوس</string>
+    <string name="help_countdown_summary">مکث کوتاه قبل از شروع واقعی ضبط.</string>
+    <string name="help_countdown_s1">عدد ۳ ثانیه فرصت می‌دهد سریع وارد برنامه مورد نظرت شوی.</string>
+    <string name="help_countdown_s2">برای شروع فوری روی خاموش بگذار.</string>
+
+    <string name="help_screenoff_title">توقف هنگام خاموش شدن صفحه</string>
+    <string name="help_screenoff_summary">با قفل کردن گوشی، ویدیو را امن می‌بندد و ذخیره می‌کند.</string>
+    <string name="help_screenoff_s1">جلوی ضبط‌های طولانی و تصادفی صفحه سیاه را می‌گیرد.</string>
+    <string name="help_screenoff_s2">ساختار MP4 را کامل می‌بندد تا همیشه بدون خرابی پخش شود.</string>
+
+    <string name="help_touches_title">نمایش لمس‌ها</string>
+    <string name="help_touches_summary">نمایش موقت نقطه سفید محل لمس انگشت حین ضبط (فقط حالت روت).</string>
+    <string name="help_touches_s1">برای ضبط آموزش و گزارش باگ خیلی کاربردی است.</string>
+    <string name="help_touches_s2">بعد از توقف، تنظیم سیستم به حالت قبلی برمی‌گردد.</string>
+
+    <string name="help_root_title">حالت ضبط (روت یا استاندارد)</string>
+    <string name="help_root_summary">انتخاب بین شروع فوری با روت یا روش استاندارد اندروید.</string>
+    <string name="help_root_s1">حالت روت با KernelSU/Magisk پنجره اجازه تکراری اندروید را رد می‌کند.</string>
+    <string name="help_root_s2">حالت استاندارد روی همه گوشی‌های بدون روت بدون مشکل کار می‌کند.</string>
+
+    <string name="help_autoskip_title">رد کردن خودکار پنجره اجازه</string>
+    <string name="help_autoskip_summary">مجوز PROJECT_MEDIA را با دستور روت appops فعال می‌کند.</string>
+    <string name="help_autoskip_s1">تایل Quick Settings را واقعاً تک‌ضرب و فوری می‌کند.</string>
+    <string name="help_autoskip_s2">اگر می‌خواهی هر بار خودت تایید کنی خاموش بگذار.</string>
+
+    <string name="help_lang_title">زبان برنامه</string>
+    <string name="help_lang_summary">تغییر زبان بین سیستم، انگلیسی و فارسی (راست‌به‌چپ).</string>
+    <string name="help_lang_s1">حالت سیستم به‌صورت خودکار از زبان گوشی پیروی می‌کند.</string>
+    <string name="help_lang_s2">اعداد، رزولوشن و بیت‌ریت‌ها همیشه تمیز و چپ‌به‌راست نمایش داده می‌شوند.</string>
 </resources>

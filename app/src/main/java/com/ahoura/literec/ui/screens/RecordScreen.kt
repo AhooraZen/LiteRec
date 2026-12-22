@@ -78,6 +78,10 @@ import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.config.ResolutionMode
 import com.ahoura.literec.config.VideoCodec
 import com.ahoura.literec.core.NativeCore
+import android.net.Uri
+import androidx.compose.material3.LinearProgressIndicator
+import com.ahoura.literec.service.PostProcessState
+import com.ahoura.literec.service.PostProcessStatus
 import com.ahoura.literec.service.RecorderState
 import com.ahoura.literec.service.RecorderStatus
 import com.ahoura.literec.ui.components.LtrText
@@ -98,11 +102,15 @@ import com.ahoura.literec.util.RecordingsRepository
 fun RecordScreen(
     config: RecordConfig,
     recorderState: RecorderState,
+    postProcessState: PostProcessState,
     recordings: List<RecordingItem>,
     onStartRecord: () -> Unit,
     onPauseRecord: () -> Unit,
     onResumeRecord: () -> Unit,
     onStopRecord: () -> Unit,
+    onStartPostProcess: (Uri) -> Unit,
+    onCancelPostProcess: () -> Unit,
+    onDismissPostProcess: () -> Unit,
     onSelectCodec: (VideoCodec) -> Unit,
     onSelectPreset: (Preset) -> Unit,
     onCycleAudio: () -> Unit,
@@ -147,6 +155,27 @@ fun RecordScreen(
                 onResume = onResumeRecord,
                 onStop = onStopRecord
             )
+        }
+
+        // Post-processing status / 1-tap ASK prompt
+        if (postProcessState.status == PostProcessStatus.RUNNING ||
+            postProcessState.status == PostProcessStatus.COMPLETED ||
+            postProcessState.status == PostProcessStatus.FAILED ||
+            recorderState.pendingPostProcessUri != null
+        ) {
+            item {
+                PostProcessBannerCard(
+                    postProcessState = postProcessState,
+                    pendingUri = recorderState.pendingPostProcessUri,
+                    onShrinkNow = { uri -> onStartPostProcess(uri) },
+                    onCancel = onCancelPostProcess,
+                    onDismiss = onDismissPostProcess,
+                    onPlayOutput = { uri ->
+                        val match = recordings.firstOrNull { it.uri == uri }
+                        if (match != null) onPlayRecording(match)
+                    }
+                )
+            }
         }
 
         // Codec toggle
@@ -660,6 +689,135 @@ private fun RecordingRowCard(
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(20.dp)
                     )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PostProcessBannerCard(
+    postProcessState: PostProcessState,
+    pendingUri: Uri?,
+    onShrinkNow: (Uri) -> Unit,
+    onCancel: () -> Unit,
+    onDismiss: () -> Unit,
+    onPlayOutput: (Uri) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = when (postProcessState.status) {
+            PostProcessStatus.FAILED -> MaterialTheme.colorScheme.errorContainer
+            PostProcessStatus.COMPLETED -> MaterialTheme.colorScheme.tertiaryContainer
+            else -> MaterialTheme.colorScheme.secondaryContainer
+        }
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            when {
+                postProcessState.status == PostProcessStatus.RUNNING -> {
+                    val pct = (postProcessState.progress * 100f).toInt().coerceIn(0, 100)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.pp_running_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        LtrText(
+                            text = LocaleHelper.bidiLtr("$pct%"),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { postProcessState.progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onCancel) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    }
+                }
+                postProcessState.status == PostProcessStatus.COMPLETED -> {
+                    val orig = RecordingsRepository.formatBytes(postProcessState.originalBytes)
+                    val out = RecordingsRepository.formatBytes(postProcessState.outputBytes)
+                    val savedPct = if (postProcessState.originalBytes > 0L && postProcessState.outputBytes > 0L) {
+                        (((postProcessState.originalBytes - postProcessState.outputBytes) * 100L) /
+                            postProcessState.originalBytes).coerceIn(0L, 99L)
+                    } else 0L
+                    Text(
+                        text = stringResource(R.string.pp_done_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    LtrText(
+                        text = LocaleHelper.bidiLtr("$orig → $out (-$savedPct%)"),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.pp_dismiss))
+                        }
+                        postProcessState.outputUri?.let { outUri ->
+                            Button(onClick = { onPlayOutput(outUri) }) {
+                                Text(stringResource(R.string.action_play))
+                            }
+                        }
+                    }
+                }
+                postProcessState.status == PostProcessStatus.FAILED -> {
+                    Text(
+                        text = stringResource(R.string.pp_failed_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                    postProcessState.error?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.pp_dismiss))
+                        }
+                    }
+                }
+                pendingUri != null -> {
+                    Text(
+                        text = stringResource(R.string.pp_prompt_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Text(
+                        text = stringResource(R.string.pp_prompt_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.pp_dismiss))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(onClick = { onShrinkNow(pendingUri) }) {
+                            Text(stringResource(R.string.pp_shrink_now))
+                        }
+                    }
                 }
             }
         }

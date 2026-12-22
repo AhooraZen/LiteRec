@@ -177,4 +177,140 @@
     <string name="permission_overlay_needed">Grant overlay permission to show the floating pill</string>
     <string name="no_app_to_play">No video player found</string>
     <string name="error_no_projection">Screen capture permission was cancelled</string>
+
+    <!-- Post-processing -->
+    <string name="pp_title">Post-processing (auto-shrink)</string>
+    <string name="pp_mode_label">Mode</string>
+    <string name="pp_mode_off">Off</string>
+    <string name="pp_mode_ask">Ask after stop</string>
+    <string name="pp_mode_auto">Auto after stop</string>
+    <string name="pp_target_percent">Target size</string>
+    <string name="pp_delete_original">Delete original after shrinking</string>
+    <string name="pp_delete_original_note">Only deletes if shrunk file is valid &amp; smaller</string>
+    <string name="pp_notif_title">Shrinking recording…</string>
+    <string name="pp_prompt_title">Recording saved</string>
+    <string name="pp_prompt_desc">Shrink this clip now using hardware post-processing?</string>
+    <string name="pp_shrink_now">Shrink now</string>
+    <string name="pp_dismiss">Later</string>
+    <string name="pp_running_title">Post-processing video…</string>
+    <string name="pp_done_title">Post-processing complete</string>
+    <string name="pp_failed_title">Post-processing failed</string>
+
+    <!-- Inline Help Sheet -->
+    <string name="help_cd">Help</string>
+    <string name="help_steps_title">Quick guide</string>
+    <string name="help_visual_tip_tag">Visual tip</string>
+
+    <string name="help_codec_title">Video codec (H.265 vs H.264)</string>
+    <string name="help_codec_summary">Chooses the hardware encoder that compresses your screen into MP4.</string>
+    <string name="help_codec_s1">Use H.265 (HEVC) for ~45% smaller files at the same sharpness.</string>
+    <string name="help_codec_s2">Use H.264 (AVC) only if an older player cannot open H.265.</string>
+    <string name="help_codec_s3">Both run directly on your phone GPU/MFC chip with minimal CPU use.</string>
+
+    <string name="help_bmode_title">Bitrate mode</string>
+    <string name="help_bmode_summary">Controls how bits are spent between still screens and fast motion.</string>
+    <string name="help_bmode_s1">VBR saves massive space on static UI, text, and chats.</string>
+    <string name="help_bmode_s2">CBR keeps a flat bitrate; CQ tries to hold constant sharpness.</string>
+
+    <string name="help_bitrate_title">Video bitrate</string>
+    <string name="help_bitrate_summary">Sets the target data rate. Higher means crisper fast motion and bigger files.</string>
+    <string name="help_bitrate_s1">For apps and tutorials, 1.5–3 Mbps in H.265 looks sharp.</string>
+    <string name="help_bitrate_s2">For fast games, raise to 4–8 Mbps or use post-processing after.</string>
+
+    <string name="help_gop_title">Keyframe interval (GOP)</string>
+    <string name="help_gop_summary">Distance in seconds between full keyframes (I-frames).</string>
+    <string name="help_gop_s1">Longer GOP (10–15s) slashes file size on mostly still screens.</string>
+    <string name="help_gop_s2">Shorter GOP (1–2s) makes frame-exact scrubbing and editing faster.</string>
+    <string name="help_gop_s3">For daily screen recording, 10s is the sweet spot.</string>
+
+    <string name="help_fps_title">Frame rate (FPS)</string>
+    <string name="help_fps_summary">How many frames per second are captured.</string>
+    <string name="help_fps_s1">24–30 fps is ideal for low CPU, cool phone, and tiny files.</string>
+    <string name="help_fps_s2">Use 60 fps only for smooth scrolling showcases or gaming.</string>
+
+    <string name="help_res_title">Resolution</string>
+    <string name="help_res_summary">Output video size, automatically aligned to 16px blocks for hardware encoders.</string>
+    <string name="help_res_s1">Override matches your active display scaling with zero extra GPU work.</string>
+    <string name="help_res_s2">540p or 720p cuts both file size and heat dramatically.</string>
+
+    <string name="help_audio_title">Audio source</string>
+    <string name="help_audio_summary">Select which audio tracks to record into the MP4.</string>
+    <string name="help_audio_s1">Internal records game and media sound (Android 10+).</string>
+    <string name="help_audio_s2">Both mixes internal audio and mic with Rust soft-clipping.</string>
+
+    <string name="help_abps_title">Audio bitrate</string>
+    <string name="help_abps_summary">Quality of the AAC audio track.</string>
+    <string name="help_abps_s1">64–96 kbps is plenty for voice and tutorials.</string>
+    <string name="help_abps_s2">128–192 kbps is best for music and games.</string>
+
+    <string name="help_sr_title">Sample rate</string>
+    <string name="help_sr_summary">Audio samples captured per second.</string>
+    <string name="help_sr_s1">48 kHz matches Android media playback with no resampling.</string>
+    <string name="help_sr_s2">44.1 kHz is standard for older music workflows.</string>
+
+    <string name="help_stereo_title">Stereo audio</string>
+    <string name="help_stereo_summary">Records left and right channels separately.</string>
+    <string name="help_stereo_s1">Keep off (mono) for voice to cut audio size in half.</string>
+    <string name="help_stereo_s2">Enable for games or music videos.</string>
+
+    <string name="help_gain_title">Audio gain</string>
+    <string name="help_gain_summary">Boosts or lowers volume before encoding.</string>
+    <string name="help_gain_s1">100% leaves raw volume unchanged.</string>
+    <string name="help_gain_s2">Rust soft-clipping prevents harsh distortion when boosting above 100%.</string>
+
+    <string name="help_pp_title">Post-processing (auto-shrink)</string>
+    <string name="help_pp_summary">Record fast and ultra-smooth first, then shrink the file afterward with the offline hardware encoder.</string>
+    <string name="help_pp_s1">Off: saves only the recorded file.</string>
+    <string name="help_pp_s2">Ask: shows a 1-tap Shrink button right after you stop.</string>
+    <string name="help_pp_s3">Auto: shrinks automatically in the background with progress notification.</string>
+
+    <string name="help_pp_target_title">Target size ratio</string>
+    <string name="help_pp_target_summary">Sets how small the shrunk video should be compared to the raw recording.</string>
+    <string name="help_pp_target_s1">35–50% keeps text crisp while cutting more than half the size.</string>
+    <string name="help_pp_target_s2">20–30% is great for long recordings or sharing over Telegram.</string>
+
+    <string name="help_pp_del_title">Delete original file</string>
+    <string name="help_pp_del_summary">Removes the larger raw recording after shrinking succeeds.</string>
+    <string name="help_pp_del_s1">Original is only deleted if the new file is valid and smaller.</string>
+    <string name="help_pp_del_s2">Turn off if you want to compare both copies first.</string>
+
+    <string name="help_pill_title">Floating pill</string>
+    <string name="help_pill_summary">Shows a tiny draggable control capsule on screen while recording.</string>
+    <string name="help_pill_s1">Drag it anywhere; it snaps neatly to the nearest edge.</string>
+    <string name="help_pill_s2">Disable if you prefer controlling strictly from the notification shade.</string>
+
+    <string name="help_pill_style_title">Pill appearance</string>
+    <string name="help_pill_style_summary">Adjusts opacity and size of the floating capsule.</string>
+    <string name="help_pill_style_s1">Lower opacity keeps it subtle over games and videos.</string>
+    <string name="help_pill_style_s2">Scale up slightly if you tap Pause frequently.</string>
+
+    <string name="help_countdown_title">Countdown timer</string>
+    <string name="help_countdown_summary">Waits a few seconds before recording starts.</string>
+    <string name="help_countdown_s1">Set 3s if you want time to switch apps first.</string>
+    <string name="help_countdown_s2">Set Off for instant capture.</string>
+
+    <string name="help_screenoff_title">Stop on screen off</string>
+    <string name="help_screenoff_summary">Automatically finalizes and saves the MP4 when you lock the phone.</string>
+    <string name="help_screenoff_s1">Prevents accidental long blank recordings in your pocket.</string>
+    <string name="help_screenoff_s2">Safely flushes MP4 metadata so the file always plays.</string>
+
+    <string name="help_touches_title">Show touches</string>
+    <string name="help_touches_summary">Temporarily displays tap dots during recording (Root Mode).</string>
+    <string name="help_touches_s1">Helpful for tutorials and bug reports.</string>
+    <string name="help_touches_s2">Automatically restores your previous system setting on stop.</string>
+
+    <string name="help_root_title">Capture mode (Root vs Standard)</string>
+    <string name="help_root_summary">Switches between instant root-assisted start and standard Android capture.</string>
+    <string name="help_root_s1">Root Mode skips the repeated permission dialog via KernelSU/Magisk.</string>
+    <string name="help_root_s2">Standard Mode works on every phone with zero root needed.</string>
+
+    <string name="help_autoskip_title">Auto-skip consent dialog</string>
+    <string name="help_autoskip_summary">Uses root appops to allow PROJECT_MEDIA automatically.</string>
+    <string name="help_autoskip_s1">Makes Quick Settings tile recording truly one-tap.</string>
+    <string name="help_autoskip_s2">Turn off if you prefer confirming each session manually.</string>
+
+    <string name="help_lang_title">App language</string>
+    <string name="help_lang_summary">Switches LiteRec between System, English, and Persian (RTL).</string>
+    <string name="help_lang_s1">System follows your phone language automatically.</string>
+    <string name="help_lang_s2">Numbers, bitrates, and resolutions always stay cleanly left-to-right.</string>
 </resources>

@@ -53,6 +53,12 @@ enum class CompressorAudioMode {
     STRIP
 }
 
+enum class PostProcessMode {
+    OFF,
+    ASK,
+    AUTO
+}
+
 data class RecordConfig(
     val preset: Preset = Preset.BALANCED,
     val codec: VideoCodec = VideoCodec.HEVC,
@@ -80,5 +86,12 @@ data class RecordConfig(
     val maxDurationMin: Int = 0,
     val maxSizeMb: Int = 0,
     val compressorDefaultCodec: VideoCodec = VideoCodec.HEVC,
-    val compressorDefaultAudioMode: CompressorAudioMode = CompressorAudioMode.KEEP
+    val compressorDefaultAudioMode: CompressorAudioMode = CompressorAudioMode.KEEP,
+    val postProcessMode: PostProcessMode = PostProcessMode.OFF,
+    val postProcessCodec: VideoCodec = VideoCodec.HEVC,
+    val postProcessTargetPercent: Int = 40,
+    val postProcessScale: Float = 1.0f,
+    val postProcessFps: Int = 0,
+    val postProcessAudioMode: CompressorAudioMode = CompressorAudioMode.KEEP,
+    val postProcessDeleteOriginal: Boolean = false
 )

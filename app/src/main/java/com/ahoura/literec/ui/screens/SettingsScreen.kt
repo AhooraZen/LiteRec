@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Info
@@ -36,7 +37,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -47,13 +51,18 @@ import com.ahoura.literec.R
 import com.ahoura.literec.config.AppLanguage
 import com.ahoura.literec.config.AudioSource
 import com.ahoura.literec.config.BitrateMode
+import com.ahoura.literec.config.CompressorAudioMode
+import com.ahoura.literec.config.PostProcessMode
 import com.ahoura.literec.config.Preset
 import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.config.ResolutionMode
 import com.ahoura.literec.config.RootMode
 import com.ahoura.literec.config.VideoCodec
 import com.ahoura.literec.core.NativeCore
+import com.ahoura.literec.ui.components.HelpIconButton
 import com.ahoura.literec.ui.components.LtrText
+import com.ahoura.literec.ui.components.SettingHelpBottomSheet
+import com.ahoura.literec.ui.components.SettingHelpKey
 import com.ahoura.literec.ui.components.formatFps
 import com.ahoura.literec.ui.components.formatKbps
 import com.ahoura.literec.ui.components.formatMbps
@@ -73,6 +82,7 @@ fun SettingsScreen(
     contentPadding: PaddingValues
 ) {
     val context = LocalContext.current
+    var activeHelpKey by remember { mutableStateOf<SettingHelpKey?>(null) }
     val versionName = remember(context) {
         runCatching {
             val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -104,7 +114,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_video),
                 icon = Icons.Rounded.Videocam
             ) {
-                SectionSubLabel(stringResource(R.string.codec_label))
+                SectionSubLabel(stringResource(R.string.codec_label)) { activeHelpKey = SettingHelpKey.CODEC }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -119,7 +129,7 @@ fun SettingsScreen(
                 }
 
                 SectionDivider()
-                SectionSubLabel(stringResource(R.string.settings_bitrate_mode))
+                SectionSubLabel(stringResource(R.string.settings_bitrate_mode)) { activeHelpKey = SettingHelpKey.BITRATE_MODE }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     BitrateMode.entries.forEach { mode ->
                         FilterChip(
@@ -139,7 +149,8 @@ fun SettingsScreen(
                     onValueChange = { mbps ->
                         val snapped = ((mbps * 2f).roundToInt() * 500_000).coerceIn(500_000, 25_000_000)
                         onUpdateConfig { it.copy(videoBitrateBps = snapped, preset = Preset.CUSTOM) }
-                    }
+                    },
+                    onHelpClick = { activeHelpKey = SettingHelpKey.VIDEO_BITRATE }
                 )
 
                 SectionDivider()
@@ -151,11 +162,12 @@ fun SettingsScreen(
                     steps = 13,
                     onValueChange = { sec ->
                         onUpdateConfig { it.copy(iFrameIntervalSec = sec.roundToInt().coerceIn(1, 15)) }
-                    }
+                    },
+                    onHelpClick = { activeHelpKey = SettingHelpKey.GOP }
                 )
 
                 SectionDivider()
-                SectionSubLabel(stringResource(R.string.settings_fps))
+                SectionSubLabel(stringResource(R.string.settings_fps)) { activeHelpKey = SettingHelpKey.FPS }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(24, 30, 60).forEach { fps ->
                         FilterChip(
@@ -167,7 +179,7 @@ fun SettingsScreen(
                 }
 
                 SectionDivider()
-                SectionSubLabel(stringResource(R.string.settings_resolution))
+                SectionSubLabel(stringResource(R.string.settings_resolution)) { activeHelpKey = SettingHelpKey.RESOLUTION }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -183,13 +195,104 @@ fun SettingsScreen(
             }
         }
 
+        // Post-processing (auto-shrink after recording)
+        item {
+            SettingsSectionCard(
+                title = stringResource(R.string.pp_title),
+                icon = Icons.Rounded.AutoFixHigh
+            ) {
+                SectionSubLabel(stringResource(R.string.pp_mode_label)) { activeHelpKey = SettingHelpKey.POST_PROCESS }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    PostProcessMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = config.postProcessMode == mode,
+                            onClick = { onUpdateConfig { it.copy(postProcessMode = mode) } },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (mode) {
+                                            PostProcessMode.OFF -> R.string.pp_mode_off
+                                            PostProcessMode.ASK -> R.string.pp_mode_ask
+                                            PostProcessMode.AUTO -> R.string.pp_mode_auto
+                                        }
+                                    )
+                                )
+                            }
+                        )
+                    }
+                }
+
+                if (config.postProcessMode != PostProcessMode.OFF) {
+                    SectionDivider()
+                    SectionSubLabel(stringResource(R.string.codec_label)) { activeHelpKey = SettingHelpKey.CODEC }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        VideoCodec.entries.forEach { codec ->
+                            FilterChip(
+                                selected = config.postProcessCodec == codec,
+                                onClick = { onUpdateConfig { it.copy(postProcessCodec = codec) } },
+                                label = { LtrText(LocaleHelper.bidiLtr(codec.displayLabel)) }
+                            )
+                        }
+                    }
+
+                    SectionDivider()
+                    SliderSettingRow(
+                        label = stringResource(R.string.pp_target_percent),
+                        valueLabel = LocaleHelper.bidiLtr("${config.postProcessTargetPercent}%"),
+                        value = config.postProcessTargetPercent.toFloat(),
+                        valueRange = 20f..80f,
+                        steps = 11,
+                        onValueChange = { pct ->
+                            val snapped = ((pct / 5f).roundToInt() * 5).coerceIn(20, 80)
+                            onUpdateConfig { it.copy(postProcessTargetPercent = snapped) }
+                        },
+                        onHelpClick = { activeHelpKey = SettingHelpKey.POST_PROCESS_TARGET }
+                    )
+
+                    SectionDivider()
+                    SectionSubLabel(stringResource(R.string.settings_audio_source)) { activeHelpKey = SettingHelpKey.AUDIO_SOURCE }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CompressorAudioMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = config.postProcessAudioMode == mode,
+                                onClick = { onUpdateConfig { it.copy(postProcessAudioMode = mode) } },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            when (mode) {
+                                                CompressorAudioMode.KEEP -> R.string.compress_audio_keep
+                                                CompressorAudioMode.REENCODE -> R.string.compress_audio_reencode
+                                                CompressorAudioMode.STRIP -> R.string.compress_audio_strip
+                                            }
+                                        )
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    SectionDivider()
+                    SwitchSettingRow(
+                        label = stringResource(R.string.pp_delete_original),
+                        subtitle = stringResource(R.string.pp_delete_original_note),
+                        checked = config.postProcessDeleteOriginal,
+                        onCheckedChange = { checked -> onUpdateConfig { it.copy(postProcessDeleteOriginal = checked) } },
+                        onHelpClick = { activeHelpKey = SettingHelpKey.POST_PROCESS_DELETE }
+                    )
+                }
+            }
+        }
+
         // Audio & mixing
         item {
             SettingsSectionCard(
                 title = stringResource(R.string.settings_audio),
                 icon = Icons.Rounded.AudioFile
             ) {
-                SectionSubLabel(stringResource(R.string.settings_audio_source))
+                SectionSubLabel(stringResource(R.string.settings_audio_source)) { activeHelpKey = SettingHelpKey.AUDIO_SOURCE }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -205,7 +308,7 @@ fun SettingsScreen(
 
                 if (config.audioSource != AudioSource.NONE) {
                     SectionDivider()
-                    SectionSubLabel(stringResource(R.string.settings_audio_bitrate))
+                    SectionSubLabel(stringResource(R.string.settings_audio_bitrate)) { activeHelpKey = SettingHelpKey.AUDIO_BITRATE }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(64_000, 96_000, 128_000, 192_000).forEach { bps ->
                             FilterChip(
@@ -217,7 +320,7 @@ fun SettingsScreen(
                     }
 
                     SectionDivider()
-                    SectionSubLabel(stringResource(R.string.settings_sample_rate))
+                    SectionSubLabel(stringResource(R.string.settings_sample_rate)) { activeHelpKey = SettingHelpKey.SAMPLE_RATE }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(44_100, 48_000).forEach { sr ->
                             FilterChip(
@@ -232,7 +335,8 @@ fun SettingsScreen(
                     SwitchSettingRow(
                         label = stringResource(R.string.settings_stereo),
                         checked = config.audioStereo,
-                        onCheckedChange = { checked -> onUpdateConfig { it.copy(audioStereo = checked) } }
+                        onCheckedChange = { checked -> onUpdateConfig { it.copy(audioStereo = checked) } },
+                        onHelpClick = { activeHelpKey = SettingHelpKey.STEREO }
                     )
 
                     if (config.audioSource == AudioSource.INTERNAL || config.audioSource == AudioSource.BOTH) {
@@ -245,7 +349,8 @@ fun SettingsScreen(
                             onValueChange = { gain ->
                                 val snapped = (gain * 20f).roundToInt() / 20f
                                 onUpdateConfig { it.copy(internalGain = snapped) }
-                            }
+                            },
+                            onHelpClick = { activeHelpKey = SettingHelpKey.GAIN }
                         )
                     }
 
@@ -259,7 +364,8 @@ fun SettingsScreen(
                             onValueChange = { gain ->
                                 val snapped = (gain * 20f).roundToInt() / 20f
                                 onUpdateConfig { it.copy(micGain = snapped) }
-                            }
+                            },
+                            onHelpClick = { activeHelpKey = SettingHelpKey.GAIN }
                         )
                     }
                 }
@@ -277,7 +383,8 @@ fun SettingsScreen(
                     checked = config.floatingPillEnabled,
                     onCheckedChange = { enabled ->
                         onUpdateConfig { it.copy(floatingPillEnabled = enabled) }
-                    }
+                    },
+                    onHelpClick = { activeHelpKey = SettingHelpKey.FLOATING_PILL }
                 )
 
                 if (config.floatingPillEnabled) {
@@ -289,7 +396,8 @@ fun SettingsScreen(
                         valueRange = 0.35f..1.0f,
                         onValueChange = { v ->
                             onUpdateConfig { it.copy(floatingPillOpacity = (v * 20f).roundToInt() / 20f) }
-                        }
+                        },
+                        onHelpClick = { activeHelpKey = SettingHelpKey.PILL_APPEARANCE }
                     )
 
                     SectionDivider()
@@ -300,12 +408,13 @@ fun SettingsScreen(
                         valueRange = 0.75f..1.35f,
                         onValueChange = { v ->
                             onUpdateConfig { it.copy(floatingPillScale = (v * 20f).roundToInt() / 20f) }
-                        }
+                        },
+                        onHelpClick = { activeHelpKey = SettingHelpKey.PILL_APPEARANCE }
                     )
                 }
 
                 SectionDivider()
-                SectionSubLabel(stringResource(R.string.settings_countdown))
+                SectionSubLabel(stringResource(R.string.settings_countdown)) { activeHelpKey = SettingHelpKey.COUNTDOWN }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(0, 3, 5, 10).forEach { sec ->
                         FilterChip(
@@ -326,7 +435,8 @@ fun SettingsScreen(
                 SwitchSettingRow(
                     label = stringResource(R.string.settings_stop_screen_off),
                     checked = config.stopOnScreenOff,
-                    onCheckedChange = { checked -> onUpdateConfig { it.copy(stopOnScreenOff = checked) } }
+                    onCheckedChange = { checked -> onUpdateConfig { it.copy(stopOnScreenOff = checked) } },
+                    onHelpClick = { activeHelpKey = SettingHelpKey.SCREEN_OFF }
                 )
 
                 SectionDivider()
@@ -337,7 +447,8 @@ fun SettingsScreen(
                     } else null,
                     checked = config.showTouches,
                     enabled = config.rootMode == RootMode.ROOT,
-                    onCheckedChange = { checked -> onUpdateConfig { it.copy(showTouches = checked) } }
+                    onCheckedChange = { checked -> onUpdateConfig { it.copy(showTouches = checked) } },
+                    onHelpClick = { activeHelpKey = SettingHelpKey.SHOW_TOUCHES }
                 )
             }
         }
@@ -348,7 +459,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_root_permissions),
                 icon = Icons.Rounded.AdminPanelSettings
             ) {
-                SectionSubLabel(stringResource(R.string.settings_capture_mode))
+                SectionSubLabel(stringResource(R.string.settings_capture_mode)) { activeHelpKey = SettingHelpKey.ROOT_MODE }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = config.rootMode == RootMode.ROOT,
@@ -371,7 +482,8 @@ fun SettingsScreen(
                     SwitchSettingRow(
                         label = stringResource(R.string.settings_auto_skip_consent),
                         checked = config.autoSkipConsent,
-                        onCheckedChange = { checked -> onUpdateConfig { it.copy(autoSkipConsent = checked) } }
+                        onCheckedChange = { checked -> onUpdateConfig { it.copy(autoSkipConsent = checked) } },
+                        onHelpClick = { activeHelpKey = SettingHelpKey.AUTO_SKIP_CONSENT }
                     )
                 }
 
@@ -421,6 +533,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_language),
                 icon = Icons.Rounded.Language
             ) {
+                SectionSubLabel(stringResource(R.string.settings_language)) { activeHelpKey = SettingHelpKey.LANGUAGE }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = config.language == AppLanguage.SYSTEM,
@@ -515,6 +628,13 @@ fun SettingsScreen(
             }
         }
     }
+
+    activeHelpKey?.let { key ->
+        SettingHelpBottomSheet(
+            key = key,
+            onDismiss = { activeHelpKey = null }
+        )
+    }
 }
 
 @Composable
@@ -552,15 +672,33 @@ private fun SettingsSectionCard(
             content()
         }
     }
+
+    activeHelpKey?.let { key ->
+        SettingHelpBottomSheet(
+            key = key,
+            onDismiss = { activeHelpKey = null }
+        )
+    }
 }
 
 @Composable
-private fun SectionSubLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+private fun SectionSubLabel(
+    text: String,
+    onHelpClick: (() -> Unit)? = null
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (onHelpClick != null) {
+            HelpIconButton(onClick = onHelpClick)
+        }
+    }
 }
 
 @Composable
@@ -577,7 +715,8 @@ private fun SwitchSettingRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     subtitle: String? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onHelpClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -585,15 +724,23 @@ private fun SwitchSettingRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                    }
+                )
+                if (onHelpClick != null) {
+                    HelpIconButton(onClick = onHelpClick)
                 }
-            )
+            }
             if (subtitle != null) {
                 Text(
                     text = subtitle,
@@ -617,7 +764,8 @@ private fun SliderSettingRow(
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
-    steps: Int = 0
+    steps: Int = 0,
+    onHelpClick: (() -> Unit)? = null
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -625,11 +773,19 @@ private fun SliderSettingRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (onHelpClick != null) {
+                    HelpIconButton(onClick = onHelpClick)
+                }
+            }
             LtrText(
                 text = valueLabel,
                 style = MaterialTheme.typography.labelLarge,
@@ -670,6 +826,13 @@ private fun InfoRow(label: String, value: String, ltrValue: Boolean = false) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    activeHelpKey?.let { key ->
+        SettingHelpBottomSheet(
+            key = key,
+            onDismiss = { activeHelpKey = null }
+        )
     }
 }
 

@@ -17,7 +17,11 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.ahoura.literec.R
+import com.ahoura.literec.compressor.CompressorOptions
+import com.ahoura.literec.compressor.VideoCompressorEngine
 import com.ahoura.literec.config.AudioSource
+import com.ahoura.literec.config.PostProcessMode
+import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.config.RootMode
 import com.ahoura.literec.config.SettingsRepository
 import com.ahoura.literec.encoder.ScreenRecorderEngine
@@ -50,13 +54,35 @@ data class RecorderState(
     val countdownSec: Int = 0,
     val encoderName: String = "",
     val lastSavedUri: Uri? = null,
+    val pendingPostProcessUri: Uri? = null,
     val lastError: String? = null
+)
+
+enum class PostProcessStatus {
+    IDLE,
+    RUNNING,
+    COMPLETED,
+    FAILED
+}
+
+data class PostProcessState(
+    val status: PostProcessStatus = PostProcessStatus.IDLE,
+    val progress: Float = 0f,
+    val sourceUri: Uri? = null,
+    val outputUri: Uri? = null,
+    val originalBytes: Long = 0L,
+    val outputBytes: Long = 0L,
+    val error: String? = null
 )
 
 class RecorderService : Service() {
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var countdownJob: Job? = null
+    private var postProcessJob: Job? = null
+    private var postProcessEngine: VideoCompressorEngine? = null
+    private var lastNotifyMs = 0L
+    private var lastPillSec = -1L
     private var engine: ScreenRecorderEngine? = null
     private var pillController: FloatingPillController? = null
     private lateinit var settings: SettingsRepository
@@ -114,6 +140,28 @@ class RecorderService : Service() {
             ACTION_PAUSE -> pauseRecording()
             ACTION_RESUME -> resumeRecording()
             ACTION_STOP -> stopRecording()
+            ACTION_POST_PROCESS_URI -> {
+                val uriStr = intent.getStringExtra(EXTRA_SOURCE_URI)
+                val uri = uriStr?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                if (uri != null) {
+                    _state.value = _state.value.copy(pendingPostProcessUri = null)
+                    startPostProcess(uri, settings.config.value, fromForeground = false)
+                }
+            }
+            ACTION_DISMISS_POST_PROCESS -> {
+                _state.value = _state.value.copy(pendingPostProcessUri = null)
+                if (_state.value.status == RecorderStatus.IDLE && _postProcessState.value.status != PostProcessStatus.RUNNING) {
+                    _postProcessState.value = PostProcessState()
+                    stopForegroundAndSelf()
+                }
+            }
+            ACTION_CANCEL_POST_PROCESS -> {
+                postProcessEngine?.cancel()
+                postProcessJob?.cancel()
+                postProcessJob = null
+                _postProcessState.value = PostProcessState()
+                if (_state.value.status == RecorderStatus.IDLE) stopForegroundAndSelf()
+            }
         }
         return START_NOT_STICKY
     }
@@ -182,8 +230,16 @@ class RecorderService : Service() {
                         bytesWritten = bytes,
                         encoderName = encName
                     )
-                    pillController?.updateState(elapsed, cur.status == RecorderStatus.PAUSED)
-                    updateNotification(cur.status, elapsed)
+                    val sec = elapsed / 1000L
+                    if (sec != lastPillSec) {
+                        lastPillSec = sec
+                        pillController?.updateState(elapsed, cur.status == RecorderStatus.PAUSED)
+                    }
+                    val nowMs = System.currentTimeMillis()
+                    if (nowMs - lastNotifyMs >= 900L) {
+                        lastNotifyMs = nowMs
+                        updateNotification(cur.status, elapsed)
+                    }
 
                     // Enforce optional limits
                     val maxDurMs = cfg.maxDurationMin * 60_000L
@@ -204,6 +260,8 @@ class RecorderService : Service() {
 
         val result = rec.start()
         result.onSuccess {
+            lastNotifyMs = 0L
+            lastPillSec = -1L
             _state.value = RecorderState(status = RecorderStatus.RECORDING)
             updateNotification(RecorderStatus.RECORDING, 0L)
             if (cfg.floatingPillEnabled) {
@@ -246,18 +304,124 @@ class RecorderService : Service() {
 
         val activeEngine = engine
         engine = null
+        val cfg = settings.config.value
         serviceScope.launch(Dispatchers.IO) {
             val saved = activeEngine?.stop()
             if (touchesEnabledByUs) {
                 RootHelper.setShowTouches(false)
                 touchesEnabledByUs = false
             }
+            val askUri = if (saved != null && cfg.postProcessMode == PostProcessMode.ASK) saved else null
             _state.value = RecorderState(
                 status = RecorderStatus.IDLE,
-                lastSavedUri = saved
+                lastSavedUri = saved,
+                pendingPostProcessUri = askUri
             )
-            stopForegroundAndSelf()
+            if (saved != null && cfg.postProcessMode == PostProcessMode.AUTO) {
+                startPostProcess(saved, cfg, fromForeground = true)
+            } else {
+                stopForegroundAndSelf()
+            }
         }
+    }
+
+    private fun startPostProcess(sourceUri: Uri, cfg: RecordConfig, fromForeground: Boolean) {
+        postProcessJob?.cancel()
+        if (!fromForeground) {
+            val notif = buildPostProcessNotification(0f)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            } else {
+                startForeground(NOTIFICATION_ID, notif)
+            }
+        } else {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.notify(NOTIFICATION_ID, buildPostProcessNotification(0f))
+        }
+
+        val compEngine = VideoCompressorEngine()
+        postProcessEngine = compEngine
+        postProcessJob = serviceScope.launch(Dispatchers.IO) {
+            val info = compEngine.probe(this@RecorderService, sourceUri)
+            val origBytes = info?.sizeBytes ?: 0L
+            val targetMb = if (origBytes > 0L) {
+                ((origBytes * cfg.postProcessTargetPercent) / 100f) / (1024f * 1024f)
+            } else null
+
+            _postProcessState.value = PostProcessState(
+                status = PostProcessStatus.RUNNING,
+                progress = 0f,
+                sourceUri = sourceUri,
+                originalBytes = origBytes
+            )
+
+            var lastPctNotify = -1
+            val options = CompressorOptions(
+                codec = cfg.postProcessCodec,
+                resolutionScale = cfg.postProcessScale,
+                targetFps = cfg.postProcessFps,
+                targetSizeMb = targetMb?.coerceAtLeast(0.4f),
+                iFrameIntervalSec = 10,
+                audioMode = cfg.postProcessAudioMode
+            )
+
+            val res = compEngine.compress(this@RecorderService, sourceUri, options) { progress ->
+                _postProcessState.value = _postProcessState.value.copy(progress = progress)
+                val pct = (progress * 100f).toInt()
+                if (pct >= lastPctNotify + 4 || pct == 100) {
+                    lastPctNotify = pct
+                    val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                    nm.notify(NOTIFICATION_ID, buildPostProcessNotification(progress))
+                }
+            }
+
+            postProcessEngine = null
+            res.onSuccess { outUri ->
+                val outBytes = compEngine.probe(this@RecorderService, outUri)?.sizeBytes ?: 0L
+                val shrunkAndValid = outBytes > 0L && (origBytes == 0L || outBytes < origBytes)
+                if (cfg.postProcessDeleteOriginal && shrunkAndValid) {
+                    runCatching { contentResolver.delete(sourceUri, null, null) }
+                }
+                _postProcessState.value = PostProcessState(
+                    status = PostProcessStatus.COMPLETED,
+                    progress = 1f,
+                    sourceUri = sourceUri,
+                    outputUri = outUri,
+                    originalBytes = origBytes,
+                    outputBytes = outBytes
+                )
+            }.onFailure { err ->
+                _postProcessState.value = PostProcessState(
+                    status = PostProcessStatus.FAILED,
+                    sourceUri = sourceUri,
+                    originalBytes = origBytes,
+                    error = err.message
+                )
+            }
+            if (_state.value.status == RecorderStatus.IDLE) {
+                stopForegroundAndSelf()
+            }
+        }
+    }
+
+    private fun buildPostProcessNotification(progress: Float): Notification {
+        val pct = (progress * 100f).toInt().coerceIn(0, 100)
+        val cancelIntent = PendingIntent.getService(
+            this,
+            4,
+            Intent(this, RecorderService::class.java).apply { action = ACTION_CANCEL_POST_PROCESS },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_rec)
+            .setContentTitle(getString(R.string.pp_notif_title))
+            .setContentText("$pct%")
+            .setProgress(100, pct, pct == 0)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .addAction(0, getString(R.string.action_cancel), cancelIntent)
+            .build()
     }
 
     private fun stopForegroundAndSelf() {
@@ -356,6 +520,10 @@ class RecorderService : Service() {
         const val ACTION_PAUSE = "com.ahoura.literec.action.PAUSE"
         const val ACTION_RESUME = "com.ahoura.literec.action.RESUME"
         const val ACTION_STOP = "com.ahoura.literec.action.STOP"
+        const val ACTION_POST_PROCESS_URI = "com.ahoura.literec.action.POST_PROCESS_URI"
+        const val ACTION_CANCEL_POST_PROCESS = "com.ahoura.literec.action.CANCEL_POST_PROCESS"
+        const val ACTION_DISMISS_POST_PROCESS = "com.ahoura.literec.action.DISMISS_POST_PROCESS"
+        const val EXTRA_SOURCE_URI = "extra_source_uri"
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
 
@@ -364,5 +532,8 @@ class RecorderService : Service() {
 
         private val _state = MutableStateFlow(RecorderState())
         val state: StateFlow<RecorderState> = _state.asStateFlow()
+
+        private val _postProcessState = MutableStateFlow(PostProcessState())
+        val postProcessState: StateFlow<PostProcessState> = _postProcessState.asStateFlow()
     }
 }

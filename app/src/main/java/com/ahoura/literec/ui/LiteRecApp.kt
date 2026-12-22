@@ -33,6 +33,7 @@ import com.ahoura.literec.config.Preset
 import com.ahoura.literec.config.RecordConfig
 import com.ahoura.literec.config.RootMode
 import com.ahoura.literec.config.VideoCodec
+import com.ahoura.literec.service.PostProcessState
 import com.ahoura.literec.service.RecorderState
 import com.ahoura.literec.ui.onboarding.RootOnboardingDialog
 import com.ahoura.literec.ui.screens.CompressScreen
@@ -55,6 +56,7 @@ private enum class LiteRecTab(
 fun LiteRecApp(
     config: RecordConfig,
     recorderState: RecorderState,
+    postProcessState: PostProcessState,
     recordings: List<RecordingItem>,
     hasOverlayPermission: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -75,7 +77,10 @@ fun LiteRecApp(
     onPlayUri: (Uri) -> Unit,
     onShareRecording: (RecordingItem) -> Unit,
     onDeleteRecording: (RecordingItem) -> Unit,
-    onRefreshRecordings: () -> Unit
+    onRefreshRecordings: () -> Unit,
+    onStartPostProcess: (Uri) -> Unit,
+    onCancelPostProcess: () -> Unit,
+    onDismissPostProcess: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var compressUri by remember { mutableStateOf<Uri?>(null) }
@@ -127,11 +132,15 @@ fun LiteRecApp(
             LiteRecTab.RECORD -> RecordScreen(
                 config = config,
                 recorderState = recorderState,
+                postProcessState = postProcessState,
                 recordings = recordings,
                 onStartRecord = onStartRecord,
                 onPauseRecord = onPauseRecord,
                 onResumeRecord = onResumeRecord,
                 onStopRecord = onStopRecord,
+                onStartPostProcess = onStartPostProcess,
+                onCancelPostProcess = onCancelPostProcess,
+                onDismissPostProcess = onDismissPostProcess,
                 onSelectCodec = onSelectCodec,
                 onSelectPreset = onSelectPreset,
                 onCycleAudio = onCycleAudio,

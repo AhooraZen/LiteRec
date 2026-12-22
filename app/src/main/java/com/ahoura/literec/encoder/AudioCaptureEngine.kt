@@ -151,7 +151,9 @@ class AudioCaptureEngine(
         val internalShort = ShortArray(chunkSamples)
         val micShort = ShortArray(chunkSamples)
         val mixedShort = ShortArray(chunkSamples)
-        val byteBuf = ByteArray(chunkSamples * 2)
+        val pcmByteBuffer = ByteBuffer.allocate(chunkSamples * 2).order(ByteOrder.LITTLE_ENDIAN)
+        val pcmShortView = pcmByteBuffer.asShortBuffer()
+        val byteBuf = pcmByteBuffer.array()
         val info = MediaCodec.BufferInfo()
         val codec = encoder ?: return
 
@@ -216,10 +218,8 @@ class AudioCaptureEngine(
                 }
             }
 
-            ByteBuffer.wrap(byteBuf, 0, count * 2)
-                .order(ByteOrder.LITTLE_ENDIAN)
-                .asShortBuffer()
-                .put(outSamples, 0, count)
+            pcmShortView.clear()
+            pcmShortView.put(outSamples, 0, count)
 
             val inputIdx = codec.dequeueInputBuffer(10_000)
             if (inputIdx >= 0) {
